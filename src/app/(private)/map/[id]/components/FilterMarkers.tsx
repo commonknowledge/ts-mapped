@@ -1,6 +1,10 @@
 import { bbox, circle } from "@turf/turf";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Layer, Source } from "react-map-gl/mapbox";
+import {
+  useFitPadding,
+  useFitToAllMarkers,
+} from "@/app/(private)/map/[id]/hooks/useFitToAllMarkers";
 import { useMapConfig } from "@/app/(private)/map/[id]/hooks/useMapConfig";
 import { useMapViews } from "@/app/(private)/map/[id]/hooks/useMapViews";
 import { useMarkerQueries } from "@/app/(private)/map/[id]/hooks/useMarkerQueries";
@@ -132,34 +136,112 @@ export default function FilterMarkers() {
     return filterTurfs;
   }, [turfs, view?.dataSourceViews]);
 
-  // Pan to markers when the table view is opened / filters changed
+  // A stable summary of the location filters (markers and turfs) across all
+  // data sources. The map is only moved when this (or the open table's
+  // filters) changes, not when the marker or turf queries refetch.
+  const { locationFilterKey, locationFilterCount } = useMemo(() => {
+    const summary = [];
+    let count = 0;
+    for (const dataSourceView of view?.dataSourceViews || []) {
+      const markers = getFilterMarkers(dataSourceView.filter);
+      const turfIds = getFilterTurfs(dataSourceView.filter);
+      count += markers.length + turfIds.length;
+      summary.push([dataSourceView.dataSourceId, markers, turfIds]);
+    }
+    return {
+      locationFilterKey: JSON.stringify(summary),
+      locationFilterCount: count,
+    };
+  }, [view?.dataSourceViews]);
+
+  const selectedDataSourceView = view?.dataSourceViews.find(
+    (dsv) => dsv.dataSourceId === selectedDataSourceId,
+  );
+  const selectedFiltersEmpty =
+    !selectedDataSourceView?.filter.children?.length &&
+    !selectedDataSourceView?.search;
+
+  const fitToAllMarkers = useFitToAllMarkers();
+  const fitPadding = useFitPadding();
+
+  // What the open table's filters looked like the last time the effect ran
+  const previousRef = useRef<{
+    dataSourceId: string;
+    filtersEmpty: boolean;
+    locationFilterKey: string;
+  } | null>(null);
+  // A fit that is waiting for marker / turf data to load
+  const pendingFitRef = useRef<"locationFilters" | "allMarkers" | null>(null);
+
+  // Move the map when the filters change, to show the user what they now cover:
+  // - location filters changed: fit to the remaining location filters
+  // - the open table's filters were cleared: fit to any location filters left
+  //   on other data sources, otherwise reset to the initial (all markers) view
+  // Opening or switching table does not move the map.
   useEffect(() => {
+    const previous = previousRef.current;
+    previousRef.current = {
+      dataSourceId: selectedDataSourceId,
+      filtersEmpty: selectedFiltersEmpty,
+      locationFilterKey,
+    };
+
     if (!selectedDataSourceId) {
+      pendingFitRef.current = null;
       return;
     }
-    if (
-      memberFilterMarkers.length ||
-      otherFilterMarkers.length ||
-      filterTurfs.length
-    ) {
+    if (previous?.dataSourceId !== selectedDataSourceId) {
+      pendingFitRef.current = null;
+      return;
+    }
+
+    const filtersCleared = !previous.filtersEmpty && selectedFiltersEmpty;
+    const locationFiltersChanged =
+      previous.locationFilterKey !== locationFilterKey;
+    if (filtersCleared) {
+      pendingFitRef.current = locationFilterCount
+        ? "locationFilters"
+        : "allMarkers";
+    } else if (locationFiltersChanged) {
+      pendingFitRef.current = locationFilterCount ? "locationFilters" : null;
+    }
+
+    if (pendingFitRef.current === "allMarkers") {
+      if (fitToAllMarkers()) {
+        pendingFitRef.current = null;
+      }
+      return;
+    }
+
+    if (pendingFitRef.current === "locationFilters") {
       const allPolygons = memberFilterMarkers
         .concat(otherFilterMarkers)
         .map((m) => m.geometry as Polygon | MultiPolygon)
         .concat(filterTurfs);
+      // Wait until every location filter has been resolved to a polygon
+      if (allPolygons.length < locationFilterCount) {
+        return;
+      }
       const bounds = calculateBounds(allPolygons);
       if (bounds) {
         mapRef?.current?.fitBounds(bounds, {
-          padding: 50,
+          padding: fitPadding,
           duration: 1000,
         });
       }
+      pendingFitRef.current = null;
     }
   }, [
+    filterTurfs,
+    fitPadding,
+    fitToAllMarkers,
+    locationFilterCount,
+    locationFilterKey,
     mapRef,
     memberFilterMarkers,
     otherFilterMarkers,
-    filterTurfs,
     selectedDataSourceId,
+    selectedFiltersEmpty,
   ]);
 
   return (
