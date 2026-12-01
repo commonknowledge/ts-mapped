@@ -11,17 +11,14 @@ import { v4 as uuidv4 } from "uuid";
 import { useMapBounds } from "@/app/(private)/map/[id]/hooks/useMapBounds";
 import { useMapConfig } from "@/app/(private)/map/[id]/hooks/useMapConfig";
 import { useMapViews } from "@/app/(private)/map/[id]/hooks/useMapViews";
-import { useMarkerQueries } from "@/app/(private)/map/[id]/hooks/useMarkerQueries";
-import {
-  useDropPinCleanupEffect,
-  usePlacedMarkersQuery,
-} from "@/app/(private)/map/[id]/hooks/usePlacedMarkers";
+import { useDropPinCleanupEffect } from "@/app/(private)/map/[id]/hooks/usePlacedMarkers";
 import { DEFAULT_ZOOM } from "@/constants";
 import { useIsMobileEffect } from "@/hooks/useIsMobile";
 import { MapType } from "@/models/MapView";
 import { parseTurfPolygon } from "@/models/Turf";
 import { getMarkerDataSourceIds } from "@/utils/map";
 import { useDraw } from "../hooks/useDraw";
+import { useFitToAllMarkers } from "../hooks/useFitToAllMarkers";
 import { useInspectorState } from "../hooks/useInspectorState";
 import { useSetZoom } from "../hooks/useMapCamera";
 import {
@@ -70,9 +67,7 @@ export default function Map({
   const [ready, setReady] = useState(false);
   const { viewConfig } = useMapViews();
   const { mapConfig } = useMapConfig();
-  const { data: placedMarkers = [] } = usePlacedMarkersQuery();
   const { visibleTurfs } = useTurfState();
-  const markerQueries = useMarkerQueries();
   const [styleLoaded, setStyleLoaded] = useState(false);
   const { resetInspector, setSelectedTurf, selectedTurf } = useInspectorState();
   const route = useMapRoute();
@@ -82,6 +77,7 @@ export default function Map({
   const setDrawMode = useSetDrawMode();
   const [currentMode, setCurrentMode] = useState<string | null>("");
   const [didInitialFit, setDidInitialFit] = useState(false);
+  const fitToAllMarkers = useFitToAllMarkers();
 
   const { insertTurf, updateTurf, deleteTurf } = useTurfMutations();
 
@@ -289,70 +285,13 @@ export default function Map({
   }, [mapRef, showControls, isMobile, ready]);
 
   useEffect(() => {
-    const map = mapRef?.current;
-    if (
-      !map ||
-      !ready ||
-      didInitialFit ||
-      markerQueries?.isFetching ||
-      viewConfig.mapType === MapType.Hex
-    ) {
+    if (!ready || didInitialFit) {
       return;
     }
-
-    const placedMarkerFeatures = placedMarkers?.length
-      ? placedMarkers.map((m) => ({
-          type: "Feature" as const,
-          geometry: {
-            type: "Point" as const,
-            coordinates: [m.point.lng, m.point.lat], // [lng, lat]
-          },
-          properties: {},
-        }))
-      : [];
-
-    const dataSourceMarkerFeatures =
-      markerQueries?.data.flatMap((d) => d.markers) || [];
-
-    const features = [...placedMarkerFeatures, ...dataSourceMarkerFeatures];
-
-    if (features?.length) {
-      const [minLng, minLat, maxLng, maxLat] = turf?.bbox({
-        type: "FeatureCollection",
-        features,
-      });
-
-      map.fitBounds(
-        [
-          [minLng, minLat],
-          [maxLng, maxLat],
-        ],
-        {
-          padding: {
-            left: isMobile ? 0 : CONTROL_PANEL_WIDTH + 100,
-            right: isMobile ? 0 : 100,
-            top: isMobile ? 0 : 100,
-            bottom: isMobile ? 0 : 100,
-          },
-          maxZoom: 12,
-          duration: 1000,
-        },
-      );
+    if (fitToAllMarkers()) {
+      setDidInitialFit(true);
     }
-
-    setDidInitialFit(true);
-  }, [
-    didInitialFit,
-    mapConfig.markerDataSourceIds,
-    mapConfig.membersDataSourceId,
-    mapRef,
-    markerQueries?.data,
-    markerQueries?.isFetching,
-    placedMarkers,
-    isMobile,
-    viewConfig.mapType,
-    ready,
-  ]);
+  }, [didInitialFit, fitToAllMarkers, ready]);
 
   return (
     <div className="map-wrapper / absolute top-0 right-0 h-full w-full">
