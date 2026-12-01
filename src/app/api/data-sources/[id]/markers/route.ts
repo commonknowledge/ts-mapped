@@ -21,6 +21,7 @@ import {
   getListingSort,
   toMonthKey,
 } from "@/utils/dataRecord";
+import { getPublicMapAreaSetCode } from "@/utils/dataSource";
 import type { DataRecord } from "@/models/DataRecord";
 import type { RecordFilterInput } from "@/models/MapView";
 import type { PublicMapDataSourceConfig } from "@/models/PublicMap";
@@ -111,6 +112,12 @@ export async function GET(
   // the record's month key, derived from the date parsed at import time
   const dateColumn = dataSource.columnRoles.dateColumn;
 
+  // Reference data sources are drawn as shaded areas on public maps, so each
+  // feature carries the code of the area its record was geocoded to
+  const areaSetCode = publicMapDataSourceConfig
+    ? getPublicMapAreaSetCode(dataSource)
+    : null;
+
   const encoder = new TextEncoder();
 
   // Created outside the ReadableStream so cancel() can close it too. Building
@@ -167,6 +174,9 @@ export async function GET(
                         ? toMonthKey(dr.date.getFullYear(), dr.date.getMonth())
                         : null,
                     }
+                  : {}),
+                ...(areaSetCode
+                  ? { areaCode: dr.geocodeResult.areas[areaSetCode] ?? null }
                   : {}),
                 ...getIncludedProperties(dr, includeProperties),
               },
