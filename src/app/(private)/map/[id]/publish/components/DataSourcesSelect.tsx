@@ -29,10 +29,6 @@ export default function DataSourcesSelect() {
   const publicDataSourceIds = usePublicDataSourceIds();
   const setActiveDataSourceId = useSetActiveDataSourceId();
 
-  const validDataSources =
-    dataSources?.filter((ds) => ds.recordType !== DataSourceRecordType.Data) ||
-    [];
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -42,7 +38,7 @@ export default function DataSourcesSelect() {
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuLabel>Data Sources</DropdownMenuLabel>
-        {validDataSources.map((ds) => (
+        {dataSources?.map((ds) => (
           <DropdownMenuCheckboxItem
             key={ds.id}
             checked={publicDataSourceIds.includes(ds.id)}
