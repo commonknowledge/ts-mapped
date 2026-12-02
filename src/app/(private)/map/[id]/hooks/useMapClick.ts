@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { type SelectedArea } from "@/app/(private)/map/[id]/atoms/selectedAreasAtom";
 import { useChoropleth } from "@/app/(private)/map/[id]/hooks/useChoropleth";
 import { useInspectorState } from "@/app/(private)/map/[id]/hooks/useInspectorState";
+import { LISTING_AREA_ZOOM } from "../publish/const";
 import { queryDataSourceArea } from "../utils/dataSourceAreas";
 import { useDataSourceAreaLayers } from "./useDataSourceAreaLayers";
 import { usePinDropMode } from "./useMapControls";
@@ -318,6 +319,14 @@ export function useMapClickEffect({
 
       resetInspector();
       setSelectedRecords(records);
+
+      // Records in one area share its centre point, so fly there, as with
+      // markers, but no closer than needed to see the whole area
+      map.flyTo({
+        center: records[0].geocodePoint,
+        zoom: Math.max(LISTING_AREA_ZOOM, map.getZoom()),
+      });
+
       return true;
     };
 
