@@ -8,6 +8,17 @@ import type { MarkerFeature } from "@/types";
 export const DATA_SOURCE_AREAS_TOP_LAYER_ID = "data-source-areas-top";
 
 const FILL_OPACITY = 0.5;
+const HOVER_FILL_OPACITY = 0.7;
+
+/** Mapbox source and layer IDs for a data source drawn as areas */
+export const getDataSourceAreasIds = (dataSourceId: string) => {
+  const sourceId = `${dataSourceId}-areas`;
+  return {
+    sourceId,
+    fillLayerId: `${sourceId}-fill`,
+    lineLayerId: `${sourceId}-line`,
+  };
+};
 
 /**
  * Empty layer that fixes where area fills sit in the layer stack: area
@@ -67,7 +78,11 @@ export default function DataSourceAreas({
 
   const { dataSourceId } = dataSourceMarkers;
   const { sourceId, layerId, featureCodeProperty } = layerConfig.mapbox;
-  const areasSourceId = `${dataSourceId}-areas`;
+  const {
+    sourceId: areasSourceId,
+    fillLayerId,
+    lineLayerId,
+  } = getDataSourceAreasIds(dataSourceId);
   const filter = ["in", ["get", featureCodeProperty], ["literal", areaCodes]];
 
   return (
@@ -79,7 +94,7 @@ export default function DataSourceAreas({
       url={`mapbox://${sourceId}`}
     >
       <Layer
-        id={`${areasSourceId}-fill`}
+        id={fillLayerId}
         beforeId={DATA_SOURCE_AREAS_TOP_LAYER_ID}
         source={areasSourceId}
         source-layer={layerId}
@@ -87,11 +102,16 @@ export default function DataSourceAreas({
         filter={filter}
         paint={{
           "fill-color": color,
-          "fill-opacity": FILL_OPACITY,
+          "fill-opacity": [
+            "case",
+            ["boolean", ["feature-state", "hover"], false],
+            HOVER_FILL_OPACITY,
+            FILL_OPACITY,
+          ],
         }}
       />
       <Layer
-        id={`${areasSourceId}-line`}
+        id={lineLayerId}
         beforeId={DATA_SOURCE_AREAS_TOP_LAYER_ID}
         source={areasSourceId}
         source-layer={layerId}

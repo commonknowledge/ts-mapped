@@ -6,10 +6,13 @@ import {
   hoverMarkerAtom,
   hoverSecondaryAreaAtom,
 } from "../atoms/hoverAtoms";
+import { queryDataSourceArea } from "../utils/dataSourceAreas";
+import { useDataSourceAreaLayers } from "./useDataSourceAreaLayers";
 import { getClickedPolygonFeature } from "./useMapClick";
 import { useEditAreaMode, usePinDropMode } from "./useMapControls";
 import { useMapRef } from "./useMapCore";
 import { useSecondaryAreaSetConfig } from "./useSecondaryAreaSet";
+import type { DataSourceAreaHit } from "../utils/dataSourceAreas";
 import type MapboxDraw from "@mapbox/mapbox-gl-draw";
 
 export function useMapHoverEffect({
@@ -24,6 +27,7 @@ export function useMapHoverEffect({
   const mapRef = useMapRef();
   const { choroplethLayerConfig } = useChoropleth();
   const secondaryAreaSetConfig = useSecondaryAreaSetConfig();
+  const dataSourceAreaLayers = useDataSourceAreaLayers();
   const {
     areaSetCode,
     mapbox: { sourceId, layerId, featureNameProperty },
@@ -57,6 +61,7 @@ export function useMapHoverEffect({
     const prevPointer = { cursor: "" };
     let hoveredFeatureId: string | number | undefined;
     let hoveredSecondaryFeatureId: string | number | undefined;
+    let hoveredDataSourceArea: DataSourceAreaHit | null = null;
 
     const clearAreaHover = () => {
       if (hoveredFeatureId !== undefined) {
@@ -73,11 +78,61 @@ export function useMapHoverEffect({
       }
     };
 
+    const clearDataSourceAreaHover = () => {
+      if (!hoveredDataSourceArea) {
+        return;
+      }
+      const { sourceId, sourceLayer, areaCode } = hoveredDataSourceArea;
+      hoveredDataSourceArea = null;
+      if (!map.getSource(sourceId)) {
+        return;
+      }
+      map.setFeatureState(
+        { source: sourceId, sourceLayer, id: areaCode },
+        { hover: false },
+      );
+    };
+
+    // Public map reference data drawn as areas (DataSourceAreas)
+    const handleHoverDataSourceArea = (e: mapboxgl.MapMouseEvent): boolean => {
+      const hit = queryDataSourceArea({
+        map,
+        point: e.point,
+        areaLayers: dataSourceAreaLayers,
+      });
+      if (!hit) {
+        clearDataSourceAreaHover();
+        return false;
+      }
+
+      const sameSource = hoveredDataSourceArea?.sourceId === hit.sourceId;
+      const sameArea = hoveredDataSourceArea?.areaCode === hit.areaCode;
+      if (!sameSource || !sameArea) {
+        clearDataSourceAreaHover();
+        map.setFeatureState(
+          {
+            source: hit.sourceId,
+            sourceLayer: hit.sourceLayer,
+            id: hit.areaCode,
+          },
+          { hover: true },
+        );
+        hoveredDataSourceArea = hit;
+      }
+
+      if (map.getCanvas().style.cursor !== "pointer") {
+        prevPointer.cursor = map.getCanvas().style.cursor || "";
+      }
+      map.getCanvas().style.cursor = "pointer";
+      return true;
+    };
+
     const onMouseMove = (e: mapboxgl.MapMouseEvent) => {
       if (pinDropModeRef.current || editAreaModeRef.current) {
         // In draw/pin modes, ignore hover effects and keep crosshair
         map.getCanvas().style.cursor = "crosshair";
         clearAreaHover();
+        clearDataSourceAreaHover();
         setHoverMarker(null);
         clearSecondaryAreaHover();
         return;
@@ -88,6 +143,12 @@ export function useMapHoverEffect({
       handleHoverSecondaryArea(e);
 
       if (handleHoverMarker(e)) {
+        clearAreaHover();
+        clearDataSourceAreaHover();
+        return;
+      }
+
+      if (handleHoverDataSourceArea(e)) {
         clearAreaHover();
         return;
       }
@@ -107,6 +168,7 @@ export function useMapHoverEffect({
 
     const onMouseLeave = () => {
       clearAreaHover();
+      clearDataSourceAreaHover();
       setHoverMarker(null);
       clearSecondaryAreaHover();
       if (pinDropModeRef.current || editAreaModeRef.current) {
@@ -307,6 +369,12 @@ export function useMapHoverEffect({
         }
       }
 
+      try {
+        clearDataSourceAreaHover();
+      } catch {
+        // Ignore error clearing feature state
+      }
+
       map.off("mousemove", onMouseMove);
       map.off("mouseout", onMouseLeave);
     };
@@ -324,6 +392,7 @@ export function useMapHoverEffect({
     interactionSourceId,
     secondaryAreaSetConfig,
     setHoverSecondaryArea,
+    dataSourceAreaLayers,
   ]);
 }
 

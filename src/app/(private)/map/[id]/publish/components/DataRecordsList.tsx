@@ -6,6 +6,8 @@ import { useInspectorState } from "@/app/(private)/map/[id]/hooks/useInspectorSt
 import { useMapRef } from "@/app/(private)/map/[id]/hooks/useMapCore";
 import { cn } from "@/shadcn/utils";
 import { formatRecordDate, getListingSort } from "@/utils/dataRecord";
+import { getPublicMapAreaSetCode } from "@/utils/dataSource";
+import { LISTING_AREA_ZOOM, LISTING_POINT_ZOOM } from "../const";
 import { PAST_EVENTS_FILTER_KEY } from "../dateFilters";
 import {
   useFilteredRecords,
@@ -181,13 +183,16 @@ const RecordGroupItem = memo(function RecordGroupItem({
       }
 
       if (recordGroup.geocodePoint) {
+        const isArea = dataSource
+          ? Boolean(getPublicMapAreaSetCode(dataSource))
+          : false;
         mapRef?.current?.flyTo({
           center: recordGroup.geocodePoint,
-          zoom: 14,
+          zoom: isArea ? LISTING_AREA_ZOOM : LISTING_POINT_ZOOM,
         });
       }
     },
-    [dataSourceConfig, isSelected, mapRef, setSelectedRecords],
+    [dataSource, dataSourceConfig, isSelected, mapRef, setSelectedRecords],
   );
 
   return (
