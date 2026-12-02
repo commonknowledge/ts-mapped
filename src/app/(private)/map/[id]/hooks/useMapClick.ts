@@ -5,7 +5,7 @@ import { type SelectedArea } from "@/app/(private)/map/[id]/atoms/selectedAreasA
 import { useChoropleth } from "@/app/(private)/map/[id]/hooks/useChoropleth";
 import { useInspectorState } from "@/app/(private)/map/[id]/hooks/useInspectorState";
 import { LISTING_AREA_ZOOM } from "../publish/const";
-import { queryDataSourceArea } from "../utils/dataSourceAreas";
+import { getAreaMarkers, queryDataSourceArea } from "../utils/dataSourceAreas";
 import { useDataSourceAreaLayers } from "./useDataSourceAreaLayers";
 import { usePinDropMode } from "./useMapControls";
 import { useMapRef } from "./useMapCore";
@@ -297,11 +297,10 @@ export function useMapClickEffect({
         markerQueries?.data.find((dsm) => dsm.dataSourceId === hit.dataSourceId)
           ?.markers ?? [];
       const records = [];
-      for (const marker of markers) {
-        const inArea = marker.properties.areaCode === hit.areaCode;
-        if (!inArea || marker.properties.matched === false) {
-          continue;
-        }
+      for (const marker of getAreaMarkers({
+        markers,
+        areaCode: hit.areaCode,
+      })) {
         records.push({
           id: marker.properties.id,
           dataSourceId: hit.dataSourceId,

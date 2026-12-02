@@ -1,5 +1,6 @@
 import { getDataSourceAreasIds } from "../components/DataSourceAreas";
 import type { DataSourceAreaLayer } from "../hooks/useDataSourceAreaLayers";
+import type { MarkerFeature } from "@/types";
 import type { MapRef } from "react-map-gl/mapbox";
 
 export interface DataSourceAreaHit {
@@ -9,6 +10,21 @@ export interface DataSourceAreaHit {
   sourceId: string;
   sourceLayer: string;
 }
+
+/** A data source's records geocoded to an area, excluding unmatched ones */
+export const getAreaMarkers = ({
+  markers,
+  areaCode,
+}: {
+  markers: MarkerFeature[];
+  areaCode: string;
+}) => {
+  return markers.filter(
+    (marker) =>
+      marker.properties.areaCode === areaCode &&
+      marker.properties.matched !== false,
+  );
+};
 
 /** The top-most data source area under a point, if any */
 export const queryDataSourceArea = ({

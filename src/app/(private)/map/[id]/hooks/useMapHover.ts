@@ -6,11 +6,12 @@ import {
   hoverMarkerAtom,
   hoverSecondaryAreaAtom,
 } from "../atoms/hoverAtoms";
-import { queryDataSourceArea } from "../utils/dataSourceAreas";
+import { getAreaMarkers, queryDataSourceArea } from "../utils/dataSourceAreas";
 import { useDataSourceAreaLayers } from "./useDataSourceAreaLayers";
 import { getClickedPolygonFeature } from "./useMapClick";
 import { useEditAreaMode, usePinDropMode } from "./useMapControls";
 import { useMapRef } from "./useMapCore";
+import { useMarkerQueries } from "./useMarkerQueries";
 import { useSecondaryAreaSetConfig } from "./useSecondaryAreaSet";
 import type { DataSourceAreaHit } from "../utils/dataSourceAreas";
 import type MapboxDraw from "@mapbox/mapbox-gl-draw";
@@ -28,6 +29,7 @@ export function useMapHoverEffect({
   const { choroplethLayerConfig } = useChoropleth();
   const secondaryAreaSetConfig = useSecondaryAreaSetConfig();
   const dataSourceAreaLayers = useDataSourceAreaLayers();
+  const markerQueries = useMarkerQueries();
   const {
     areaSetCode,
     mapbox: { sourceId, layerId, featureNameProperty },
@@ -120,6 +122,22 @@ export function useMapHoverEffect({
         hoveredDataSourceArea = hit;
       }
 
+      // Popover listing the area's records, as for a marker
+      const markers =
+        markerQueries?.data.find((dsm) => dsm.dataSourceId === hit.dataSourceId)
+          ?.markers ?? [];
+      const items = getAreaMarkers({ markers, areaCode: hit.areaCode }).map(
+        (marker) => ({
+          name: marker.properties.name,
+          date: marker.properties.date,
+        }),
+      );
+      setHoverMarker(
+        items.length
+          ? { coordinates: [e.lngLat.lng, e.lngLat.lat], items }
+          : null,
+      );
+
       if (map.getCanvas().style.cursor !== "pointer") {
         prevPointer.cursor = map.getCanvas().style.cursor || "";
       }
@@ -198,9 +216,15 @@ export function useMapHoverEffect({
       if (features?.length) {
         const feature = features[0];
         if (!feature?.properties?.cluster) {
+          const properties = feature.properties || {};
           setHoverMarker({
             coordinates: [e.lngLat.lng, e.lngLat.lat],
-            properties: feature.properties || {},
+            items: [
+              {
+                name: String(properties.name),
+                date: properties.date ? String(properties.date) : undefined,
+              },
+            ],
           });
           if (map.getCanvas().style.cursor !== "pointer") {
             prevPointer.cursor = map.getCanvas().style.cursor || "";
@@ -393,6 +417,7 @@ export function useMapHoverEffect({
     secondaryAreaSetConfig,
     setHoverSecondaryArea,
     dataSourceAreaLayers,
+    markerQueries,
   ]);
 }
 

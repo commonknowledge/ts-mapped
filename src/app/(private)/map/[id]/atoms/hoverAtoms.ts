@@ -15,7 +15,14 @@ export const hoverSecondaryAreaAtom = atom<{
   coordinates: [number, number];
 } | null>(null);
 
+export interface HoverMarkerItem {
+  name: string;
+  /** Formatted record date, when the public map shows dates */
+  date?: string;
+}
+
+/** The marker, or public map area, under the cursor: one item per record */
 export const hoverMarkerAtom = atom<{
   coordinates: [number, number];
-  properties: Record<string, unknown>;
+  items: HoverMarkerItem[];
 } | null>(null);
