@@ -5,10 +5,12 @@ import { useMapConfig } from "@/app/(private)/map/[id]/hooks/useMapConfig";
 import { useMapViews } from "@/app/(private)/map/[id]/hooks/useMapViews";
 import { useMarkerQueries } from "@/app/(private)/map/[id]/hooks/useMarkerQueries";
 import { useDataSources } from "@/hooks/useDataSources";
+import { useDataSourceAreaLayers } from "../../hooks/useDataSourceAreaLayers";
 import { useLayers } from "../../hooks/useLayers";
 import { useMapRef, useMapRoute } from "../../hooks/useMapCore";
 import { useTimelineFilter } from "../../hooks/useTimelineFilter";
 import { isPublicMapLayout } from "../../utils/mapRoute";
+import DataSourceAreas, { DataSourceAreasPosition } from "../DataSourceAreas";
 import { DataSourceMarkers } from "./DataSourceMarkers";
 import { isMarkerIconImageId, registerMarkerIcons } from "./markerIcons";
 
@@ -22,6 +24,7 @@ export default function Markers() {
   const { activeRange } = useTimelineFilter();
   const areaStats = useAreaStats().data;
   const route = useMapRoute();
+  const areaLayers = useDataSourceAreaLayers();
 
   // A choropleth fill is painted only when all of these hold (Choropleth.tsx)
   // Map.tsx only renders Choropleth outside the public map layout (not on
@@ -84,6 +87,7 @@ export default function Markers() {
 
   return (
     <>
+      {isPublicMapLayout(route) && <DataSourceAreasPosition />}
       {memberMarkers && getDataSourceVisibility(memberMarkers.dataSourceId) && (
         <DataSourceMarkers
           key={memberMarkers.dataSourceId}
@@ -109,6 +113,19 @@ export default function Markers() {
           !getDataSourceVisibility(markers.dataSourceId)
         ) {
           return null;
+        }
+        const areaLayer = areaLayers.get(markers.dataSourceId);
+        if (areaLayer) {
+          return (
+            <DataSourceAreas
+              key={markers.dataSourceId}
+              dataSourceMarkers={markers}
+              layerConfig={areaLayer.layerConfig}
+              color={areaLayer.color}
+              hideFilteredMarkers={Boolean(viewConfig.hideFilteredMarkers)}
+              filterTimeRange={getFilterRange(markers.dataSourceId)}
+            />
+          );
         }
         return (
           <DataSourceMarkers

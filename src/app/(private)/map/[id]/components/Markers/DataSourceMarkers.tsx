@@ -11,21 +11,9 @@ import {
   MarkerIconMode,
   MarkerSizeMode,
 } from "@/models/MapView";
-import {
-  getEventDateFormat,
-  getHidePastEvents,
-  getPastEventsCutoff,
-  isPastEvent,
-  parseDateValue,
-} from "@/utils/dataRecord";
 import { useDataSourceColumn } from "../../hooks/useDataSourceColumn";
 import { useMapRoute } from "../../hooks/useMapCore";
-import { PAST_EVENTS_FILTER_KEY } from "../../publish/dateFilters";
-import {
-  useFilteredRecords,
-  usePublicDateFilter,
-  usePublicFilters,
-} from "../../publish/hooks/usePublicFilters";
+import { useVisibleMarkers } from "../../hooks/useVisibleMarkers";
 import {
   useColorScheme,
   usePublicMapValue,
@@ -47,7 +35,6 @@ import { MARKER_CLIENT_EXCLUDED_KEY } from "./utils";
 import type { MarkerPinStyle } from "./PinsLayer";
 import type { MarkerVisualisation } from "@/models/MapView";
 import type { MarkerFeature } from "@/types";
-import type { FeatureCollection } from "geojson";
 
 const NOT_MATCHED_CASE = [
   "any",
@@ -81,100 +68,18 @@ export function DataSourceMarkers({
    *  two-tone style (see ClustersLayer) */
   onChoropleth?: boolean;
 }) {
-  const filteredRecords = useFilteredRecords();
-  const publicFilters = usePublicFilters();
-  const publicDateFilter = usePublicDateFilter();
   const publicMap = usePublicMapValue();
   const colorScheme = useColorScheme();
   const publicMapLayout = isPublicMapLayout(useMapRoute());
+  const { getDataSourceById } = useDataSources();
 
   const dataSourceId = dataSourceMarkers.dataSourceId;
 
-  // Public maps that hide past events drop them at the source level (so
-  // cluster counts stay correct), unless the "Past events" filter is active,
-  // in which case the client-filter exclusion below handles it.
-  const { getDataSourceById } = useDataSources();
-  const dataSource = getDataSourceById(dataSourceId);
-  const dataSourceConfig = publicMap?.dataSourceConfigs.find(
-    (c) => c.dataSourceId === dataSourceId,
-  );
-  const hidePastEvents =
-    Boolean(publicMap) && getHidePastEvents({ dataSource, dataSourceConfig });
-  const eventDateFormat = getEventDateFormat({ dataSource, dataSourceConfig });
-  const showingPastEvents =
-    publicDateFilter[dataSourceId] === PAST_EVENTS_FILTER_KEY;
-
-  const safeMarkers = useMemo<FeatureCollection>(() => {
-    const hasClientFilters =
-      Object.keys(publicFilters).length > 0 ||
-      Object.values(publicDateFilter).some(Boolean);
-
-    let features = dataSourceMarkers.markers;
-
-    // When hideFilteredMarkers is true, remove server-side unmatched markers
-    if (hideFilteredMarkers) {
-      features = features.filter((f) => f.properties.matched !== false);
-    }
-
-    // Timeline filter: features must be dropped at the source level (not via
-    // layer filters) so cluster counts stay correct. Records without a
-    // parseable month are hidden while the filter is active.
-    if (filterTimeRange !== null) {
-      features = features.filter(
-        (f) =>
-          typeof f.properties.month === "number" &&
-          f.properties.month >= filterTimeRange.start &&
-          f.properties.month <= filterTimeRange.end,
-      );
-    }
-
-    if (hidePastEvents && !showingPastEvents) {
-      // Parsed here (not on the server) so the cutoff and the date share the
-      // visitor's timezone, matching the listing in useFilteredRecords.
-      const cutoff = getPastEventsCutoff();
-      features = features.filter(
-        (f) =>
-          !isPastEvent(
-            parseDateValue(f.properties.dateValue, eventDateFormat),
-            cutoff,
-          ),
-      );
-    }
-
-    if (!hasClientFilters) {
-      return {
-        type: "FeatureCollection",
-        features,
-      };
-    }
-
-    const recordIds = (filteredRecords || [])
-      .map((r: { id: string | number }) => r.id)
-      .filter(Boolean);
-
-    const mappedFeatures = features.map((f) => ({
-      ...f,
-      properties: {
-        ...f.properties,
-        [MARKER_CLIENT_EXCLUDED_KEY]: !recordIds.includes(f.properties.id),
-      },
-    }));
-
-    return {
-      type: "FeatureCollection",
-      features: mappedFeatures,
-    };
-  }, [
-    dataSourceMarkers.markers,
-    filteredRecords,
-    publicFilters,
-    publicDateFilter,
+  const safeMarkers = useVisibleMarkers({
+    dataSourceMarkers,
     hideFilteredMarkers,
     filterTimeRange,
-    hidePastEvents,
-    showingPastEvents,
-    eventDateFormat,
-  ]);
+  });
 
   const sourceId = `${dataSourceId}-markers`;
   const publicMapColor =
