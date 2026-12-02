@@ -49,6 +49,9 @@ export interface MarkerFeature {
     // Record month key (year * 12 + zero-based month), only set when the
     // data source has a dateColumn role.
     month?: number | null;
+    // Code of the area the record was geocoded to, only set on public maps
+    // for reference data sources drawn as areas (getPublicMapAreaSetCode).
+    areaCode?: string | null;
   };
   geometry: { coordinates: [number, number]; type: "Point" };
 }
@@ -72,6 +75,9 @@ export interface MarkerFeatureWithoutDataSourceId {
     // Record month key (year * 12 + zero-based month), only set when the
     // data source has a dateColumn role.
     month?: number | null;
+    // Code of the area the record was geocoded to, only set on public maps
+    // for reference data sources drawn as areas (getPublicMapAreaSetCode).
+    areaCode?: string | null;
   };
   geometry: { coordinates: [number, number]; type: "Point" };
 }

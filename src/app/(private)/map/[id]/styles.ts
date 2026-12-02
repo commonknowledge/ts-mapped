@@ -129,7 +129,9 @@ export default mapStyles;
 export interface PublicMapColorScheme {
   primary: string;
   primaryMuted: string;
-  secondary?: string;
+  /** Fill for a second area data source on the public map */
+  secondary: string;
+  /** Sidebar header background; falls back to primaryMuted */
   secondaryMuted?: string;
 }
 
@@ -137,27 +139,32 @@ export const publicMapColorSchemes: Record<string, PublicMapColorScheme> = {
   red: {
     primary: "#FF6B6B",
     primaryMuted: "#FFF6F6",
+    secondary: "#4C8FD6",
   },
   blue: {
     primary: "#678DE3",
     primaryMuted: "#F5F8FD",
+    secondary: "#F08A4B",
   },
   green: {
     primary: "#4DAB37",
     primaryMuted: "#F4FAF2",
+    secondary: "#8E5CC2",
   },
   purple: {
     primary: "#A074B3",
     primaryMuted: "#F9F7FA",
+    secondary: "#E0A030",
   },
   lime: {
     primary: "#C6D800",
     primaryMuted: "#FCFDF2",
+    secondary: "#2F8FA8",
   },
   ["trans-pride"]: {
     primary: "#92C7DC",
     primaryMuted: "#F6FDFF",
-    secondary: "FDF3F9",
+    secondary: "#F5A9B8",
     secondaryMuted: "#FDF3F9",
   },
 };

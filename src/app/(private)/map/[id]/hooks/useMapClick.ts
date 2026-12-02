@@ -4,6 +4,10 @@ import { useEffect, useRef } from "react";
 import { type SelectedArea } from "@/app/(private)/map/[id]/atoms/selectedAreasAtom";
 import { useChoropleth } from "@/app/(private)/map/[id]/hooks/useChoropleth";
 import { useInspectorState } from "@/app/(private)/map/[id]/hooks/useInspectorState";
+import { LISTING_AREA_ZOOM } from "../publish/const";
+import { queryDataSourceArea } from "../utils/dataSourceAreas";
+import { useDataSourceAreaLayers } from "./useDataSourceAreaLayers";
+import { useDataSourceAreaMarkers } from "./useDataSourceAreaMarkers";
 import { usePinDropMode } from "./useMapControls";
 import { useMapRef } from "./useMapCore";
 import { useSecondaryAreaSetConfig } from "./useSecondaryAreaSet";
@@ -44,6 +48,8 @@ export function useMapClickEffect({
   const [selectedAreas, setSelectedAreas] = useSelectedAreas();
   const [, setSelectedSecondaryArea] = useSelectedSecondaryArea();
   const secondaryAreaSetConfig = useSecondaryAreaSetConfig();
+  const dataSourceAreaLayers = useDataSourceAreaLayers();
+  const dataSourceAreaMarkers = useDataSourceAreaMarkers();
 
   const {
     mapbox: { sourceId, layerId, featureCodeProperty, featureNameProperty },
@@ -275,6 +281,50 @@ export function useMapClickEffect({
       return true;
     };
 
+    // Public map reference data drawn as areas (DataSourceAreas): select
+    // every visible record geocoded to the clicked area
+    const handleDataSourceAreaClick = (e: mapboxgl.MapMouseEvent): boolean => {
+      const hit = queryDataSourceArea({
+        map,
+        point: e.point,
+        areaLayers: dataSourceAreaLayers,
+      });
+      if (!hit) {
+        return false;
+      }
+
+      const areaMarkers =
+        dataSourceAreaMarkers.get(hit.dataSourceId)?.get(hit.areaCode) ?? [];
+      const records = [];
+      for (const marker of areaMarkers) {
+        records.push({
+          id: marker.properties.id,
+          dataSourceId: hit.dataSourceId,
+          name: marker.properties.name,
+          geocodePoint: {
+            lng: marker.geometry.coordinates[0],
+            lat: marker.geometry.coordinates[1],
+          },
+        });
+      }
+
+      if (records.length === 0) {
+        return false;
+      }
+
+      resetInspector();
+      setSelectedRecords(records);
+
+      // Records in one area share its centre point, so fly there, as with
+      // markers, but no closer than needed to see the whole area
+      map.flyTo({
+        center: records[0].geocodePoint,
+        zoom: Math.max(LISTING_AREA_ZOOM, map.getZoom()),
+      });
+
+      return true;
+    };
+
     const handleTurfClick = (e: mapboxgl.MapMouseEvent): boolean => {
       if (draw) {
         // Don't handle turf clicks when in direct_select (edit) mode
@@ -412,6 +462,10 @@ export function useMapClickEffect({
         return;
       }
 
+      if (handleDataSourceAreaClick(e)) {
+        return;
+      }
+
       if (handleAreaClick(e)) {
         return;
       }
@@ -448,6 +502,8 @@ export function useMapClickEffect({
     interactionSourceId,
     secondaryAreaSetConfig,
     setSelectedSecondaryArea,
+    dataSourceAreaLayers,
+    dataSourceAreaMarkers,
   ]);
 
   // Clear active feature state when selectedBoundary is cleared (resetInspector called from outside)
