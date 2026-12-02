@@ -6,13 +6,14 @@ import {
   hoverMarkerAtom,
   hoverSecondaryAreaAtom,
 } from "../atoms/hoverAtoms";
-import { getAreaMarkers, queryDataSourceArea } from "../utils/dataSourceAreas";
+import { queryDataSourceArea } from "../utils/dataSourceAreas";
 import { useDataSourceAreaLayers } from "./useDataSourceAreaLayers";
+import { useDataSourceAreaMarkers } from "./useDataSourceAreaMarkers";
 import { getClickedPolygonFeature } from "./useMapClick";
 import { useEditAreaMode, usePinDropMode } from "./useMapControls";
 import { useMapRef } from "./useMapCore";
-import { useMarkerQueries } from "./useMarkerQueries";
 import { useSecondaryAreaSetConfig } from "./useSecondaryAreaSet";
+import type { HoverMarkerItem } from "../atoms/hoverAtoms";
 import type { DataSourceAreaHit } from "../utils/dataSourceAreas";
 import type MapboxDraw from "@mapbox/mapbox-gl-draw";
 
@@ -29,7 +30,7 @@ export function useMapHoverEffect({
   const { choroplethLayerConfig } = useChoropleth();
   const secondaryAreaSetConfig = useSecondaryAreaSetConfig();
   const dataSourceAreaLayers = useDataSourceAreaLayers();
-  const markerQueries = useMarkerQueries();
+  const dataSourceAreaMarkers = useDataSourceAreaMarkers();
   const {
     areaSetCode,
     mapbox: { sourceId, layerId, featureNameProperty },
@@ -64,6 +65,7 @@ export function useMapHoverEffect({
     let hoveredFeatureId: string | number | undefined;
     let hoveredSecondaryFeatureId: string | number | undefined;
     let hoveredDataSourceArea: DataSourceAreaHit | null = null;
+    let hoveredDataSourceAreaItems: HoverMarkerItem[] = [];
 
     const clearAreaHover = () => {
       if (hoveredFeatureId !== undefined) {
@@ -86,6 +88,7 @@ export function useMapHoverEffect({
       }
       const { sourceId, sourceLayer, areaCode } = hoveredDataSourceArea;
       hoveredDataSourceArea = null;
+      hoveredDataSourceAreaItems = [];
       if (!map.getSource(sourceId)) {
         return;
       }
@@ -120,21 +123,23 @@ export function useMapHoverEffect({
           { hover: true },
         );
         hoveredDataSourceArea = hit;
-      }
-
-      // Popover listing the area's records, as for a marker
-      const markers =
-        markerQueries?.data.find((dsm) => dsm.dataSourceId === hit.dataSourceId)
-          ?.markers ?? [];
-      const items = getAreaMarkers({ markers, areaCode: hit.areaCode }).map(
-        (marker) => ({
+        // Popover listing the area's visible records, as for a marker. Only
+        // rebuilt when the hovered area changes, not on every mouse move.
+        const areaMarkers =
+          dataSourceAreaMarkers.get(hit.dataSourceId)?.get(hit.areaCode) ?? [];
+        hoveredDataSourceAreaItems = areaMarkers.map((marker) => ({
           name: marker.properties.name,
           date: marker.properties.date,
-        }),
-      );
+        }));
+      }
+
+      // The popover follows the cursor, so update its position
       setHoverMarker(
-        items.length
-          ? { coordinates: [e.lngLat.lng, e.lngLat.lat], items }
+        hoveredDataSourceAreaItems.length
+          ? {
+              coordinates: [e.lngLat.lng, e.lngLat.lat],
+              items: hoveredDataSourceAreaItems,
+            }
           : null,
       );
 
@@ -417,7 +422,7 @@ export function useMapHoverEffect({
     secondaryAreaSetConfig,
     setHoverSecondaryArea,
     dataSourceAreaLayers,
-    markerQueries,
+    dataSourceAreaMarkers,
   ]);
 }
 

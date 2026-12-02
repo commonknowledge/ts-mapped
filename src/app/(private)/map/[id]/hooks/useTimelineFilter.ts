@@ -1,6 +1,8 @@
 "use client";
 
 import { useAtom } from "jotai";
+import { useCallback } from "react";
+import { useDataSources } from "@/hooks/useDataSources";
 import { timelinePlaybackRangeAtom } from "../atoms/markerAtoms";
 import { useMapViews } from "./useMapViews";
 
@@ -33,4 +35,21 @@ export function useTimelineFilter(): {
     playbackRange,
     setPlaybackRange,
   };
+}
+
+/**
+ * The timeline range to filter a data source's markers to. The timeline
+ * filter only applies to sources with a date column, matching the markers
+ * API.
+ */
+export function useTimelineFilterRange() {
+  const { activeRange } = useTimelineFilter();
+  const { getDataSourceById } = useDataSources();
+  return useCallback(
+    (dataSourceId: string) => {
+      const columnRoles = getDataSourceById(dataSourceId)?.columnRoles;
+      return columnRoles?.dateColumn ? activeRange : null;
+    },
+    [activeRange, getDataSourceById],
+  );
 }

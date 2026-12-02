@@ -2,11 +2,11 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 
+import { useDataSourceAreaLayers } from "@/app/(private)/map/[id]/hooks/useDataSourceAreaLayers";
 import { useInspectorState } from "@/app/(private)/map/[id]/hooks/useInspectorState";
 import { useMapRef } from "@/app/(private)/map/[id]/hooks/useMapCore";
 import { cn } from "@/shadcn/utils";
 import { formatRecordDate, getListingSort } from "@/utils/dataRecord";
-import { getPublicMapAreaSetCode } from "@/utils/dataSource";
 import { LISTING_AREA_ZOOM, LISTING_POINT_ZOOM } from "../const";
 import { PAST_EVENTS_FILTER_KEY } from "../dateFilters";
 import {
@@ -45,6 +45,7 @@ export default function DataRecordsList({
   const filteredRecords = useFilteredRecords();
   const publicDateFilter = usePublicDateFilter();
   const searchLocation = useSearchLocation();
+  const areaLayers = useDataSourceAreaLayers();
   const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -64,6 +65,9 @@ export default function DataRecordsList({
   );
 
   const dataSourceId = dataRecordsQuery.data?.id;
+  // Zoom to suit how the source is actually drawn: areas fall back to
+  // markers on the hex map or without a boundary tileset
+  const drawnAsAreas = Boolean(dataSourceId && areaLayers.has(dataSourceId));
   const showingPastEvents = Boolean(
     dataSourceId && publicDateFilter[dataSourceId] === PAST_EVENTS_FILTER_KEY,
   );
@@ -109,6 +113,7 @@ export default function DataRecordsList({
             colorScheme={colorScheme}
             dataSource={dataRecordsQuery.data}
             dataSourceConfig={dataSourceConfig}
+            drawnAsAreas={drawnAsAreas}
             id={id}
             isSelected={isSelected}
             mapRef={mapRef}
@@ -126,6 +131,7 @@ const RecordGroupItem = memo(function RecordGroupItem({
   colorScheme,
   dataSource,
   dataSourceConfig,
+  drawnAsAreas,
   id,
   isSelected,
   mapRef,
@@ -135,6 +141,7 @@ const RecordGroupItem = memo(function RecordGroupItem({
   colorScheme: PublicMapColorScheme;
   dataSource: RouterOutputs["dataSource"]["byIdWithRecords"] | undefined;
   dataSourceConfig: PublicMapDataSourceConfig | undefined;
+  drawnAsAreas: boolean;
   id: string;
   isSelected: boolean;
   mapRef: RefObject<MapRef | null> | null;
@@ -183,16 +190,13 @@ const RecordGroupItem = memo(function RecordGroupItem({
       }
 
       if (recordGroup.geocodePoint) {
-        const isArea = dataSource
-          ? Boolean(getPublicMapAreaSetCode(dataSource))
-          : false;
         mapRef?.current?.flyTo({
           center: recordGroup.geocodePoint,
-          zoom: isArea ? LISTING_AREA_ZOOM : LISTING_POINT_ZOOM,
+          zoom: drawnAsAreas ? LISTING_AREA_ZOOM : LISTING_POINT_ZOOM,
         });
       }
     },
-    [dataSource, dataSourceConfig, isSelected, mapRef, setSelectedRecords],
+    [dataSourceConfig, drawnAsAreas, isSelected, mapRef, setSelectedRecords],
   );
 
   return (

@@ -6,11 +6,13 @@ import { useMapViews } from "@/app/(private)/map/[id]/hooks/useMapViews";
 import { useMarkerQueries } from "@/app/(private)/map/[id]/hooks/useMarkerQueries";
 import { useDataSources } from "@/hooks/useDataSources";
 import { useDataSourceAreaLayers } from "../../hooks/useDataSourceAreaLayers";
+import { useDataSourceAreaMarkers } from "../../hooks/useDataSourceAreaMarkers";
 import { useLayers } from "../../hooks/useLayers";
 import { useMapRef, useMapRoute } from "../../hooks/useMapCore";
-import { useTimelineFilter } from "../../hooks/useTimelineFilter";
+import { useTimelineFilterRange } from "../../hooks/useTimelineFilter";
 import { isPublicMapLayout } from "../../utils/mapRoute";
-import DataSourceAreas, { DataSourceAreasPosition } from "../DataSourceAreas";
+import DataSourceAreas from "../DataSourceAreas";
+import DataSourceAreasPosition from "../DataSourceAreasPosition";
 import { DataSourceMarkers } from "./DataSourceMarkers";
 import { isMarkerIconImageId, registerMarkerIcons } from "./markerIcons";
 
@@ -21,10 +23,11 @@ export default function Markers() {
   const { getDataSourceVisibility } = useLayers();
   const { getDataSourceById } = useDataSources();
   const mapRef = useMapRef();
-  const { activeRange } = useTimelineFilter();
+  const getFilterRange = useTimelineFilterRange();
   const areaStats = useAreaStats().data;
   const route = useMapRoute();
   const areaLayers = useDataSourceAreaLayers();
+  const areaMarkers = useDataSourceAreaMarkers();
 
   // A choropleth fill is painted only when all of these hold (Choropleth.tsx)
   // Map.tsx only renders Choropleth outside the public map layout (not on
@@ -39,13 +42,6 @@ export default function Markers() {
     boundariesSelected,
     hasAreaStats,
   ].every(Boolean);
-
-  // The timeline filter only applies to sources with a date column,
-  // matching the markers API
-  const getFilterRange = (dataSourceId: string) => {
-    const columnRoles = getDataSourceById(dataSourceId)?.columnRoles;
-    return columnRoles?.dateColumn ? activeRange : null;
-  };
 
   // Register the SDF icon sprites; map styles discard added images, so
   // re-register on style changes and on demand via styleimagemissing.
@@ -119,11 +115,10 @@ export default function Markers() {
           return (
             <DataSourceAreas
               key={markers.dataSourceId}
-              dataSourceMarkers={markers}
+              dataSourceId={markers.dataSourceId}
+              areaMarkers={areaMarkers.get(markers.dataSourceId)}
               layerConfig={areaLayer.layerConfig}
               color={areaLayer.color}
-              hideFilteredMarkers={Boolean(viewConfig.hideFilteredMarkers)}
-              filterTimeRange={getFilterRange(markers.dataSourceId)}
             />
           );
         }

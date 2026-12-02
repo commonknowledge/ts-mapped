@@ -5,11 +5,11 @@ import { type SelectedArea } from "@/app/(private)/map/[id]/atoms/selectedAreasA
 import { useChoropleth } from "@/app/(private)/map/[id]/hooks/useChoropleth";
 import { useInspectorState } from "@/app/(private)/map/[id]/hooks/useInspectorState";
 import { LISTING_AREA_ZOOM } from "../publish/const";
-import { getAreaMarkers, queryDataSourceArea } from "../utils/dataSourceAreas";
+import { queryDataSourceArea } from "../utils/dataSourceAreas";
 import { useDataSourceAreaLayers } from "./useDataSourceAreaLayers";
+import { useDataSourceAreaMarkers } from "./useDataSourceAreaMarkers";
 import { usePinDropMode } from "./useMapControls";
 import { useMapRef } from "./useMapCore";
-import { useMarkerQueries } from "./useMarkerQueries";
 import { useSecondaryAreaSetConfig } from "./useSecondaryAreaSet";
 import { useSelectedAreas } from "./useSelectedAreas";
 import { useSelectedSecondaryArea } from "./useSelectedSecondaryArea";
@@ -49,7 +49,7 @@ export function useMapClickEffect({
   const [, setSelectedSecondaryArea] = useSelectedSecondaryArea();
   const secondaryAreaSetConfig = useSecondaryAreaSetConfig();
   const dataSourceAreaLayers = useDataSourceAreaLayers();
-  const markerQueries = useMarkerQueries();
+  const dataSourceAreaMarkers = useDataSourceAreaMarkers();
 
   const {
     mapbox: { sourceId, layerId, featureCodeProperty, featureNameProperty },
@@ -282,7 +282,7 @@ export function useMapClickEffect({
     };
 
     // Public map reference data drawn as areas (DataSourceAreas): select
-    // every record geocoded to the clicked area
+    // every visible record geocoded to the clicked area
     const handleDataSourceAreaClick = (e: mapboxgl.MapMouseEvent): boolean => {
       const hit = queryDataSourceArea({
         map,
@@ -293,14 +293,10 @@ export function useMapClickEffect({
         return false;
       }
 
-      const markers =
-        markerQueries?.data.find((dsm) => dsm.dataSourceId === hit.dataSourceId)
-          ?.markers ?? [];
+      const areaMarkers =
+        dataSourceAreaMarkers.get(hit.dataSourceId)?.get(hit.areaCode) ?? [];
       const records = [];
-      for (const marker of getAreaMarkers({
-        markers,
-        areaCode: hit.areaCode,
-      })) {
+      for (const marker of areaMarkers) {
         records.push({
           id: marker.properties.id,
           dataSourceId: hit.dataSourceId,
@@ -507,7 +503,7 @@ export function useMapClickEffect({
     secondaryAreaSetConfig,
     setSelectedSecondaryArea,
     dataSourceAreaLayers,
-    markerQueries,
+    dataSourceAreaMarkers,
   ]);
 
   // Clear active feature state when selectedBoundary is cleared (resetInspector called from outside)
