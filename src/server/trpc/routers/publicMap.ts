@@ -212,8 +212,11 @@ export const publicMapRouter = router({
     }),
   delete: organisationProcedure
     .input(z.object({ publicMapId: z.string() }))
-    .mutation(async ({ input }) => {
-      const result = await deletePublicMap(input.publicMapId);
+    .mutation(async ({ ctx, input }) => {
+      const result = await deletePublicMap({
+        publicMapId: input.publicMapId,
+        organisationId: ctx.organisation.id,
+      });
       if (!result) {
         throw new TRPCError({
           code: "NOT_FOUND",
@@ -224,8 +227,11 @@ export const publicMapRouter = router({
     }),
   unpublish: organisationProcedure
     .input(z.object({ publicMapId: z.string() }))
-    .mutation(async ({ input }) => {
-      const result = await unpublishPublicMap(input.publicMapId);
+    .mutation(async ({ ctx, input }) => {
+      const result = await unpublishPublicMap({
+        publicMapId: input.publicMapId,
+        organisationId: ctx.organisation.id,
+      });
       if (!result) {
         throw new TRPCError({
           code: "NOT_FOUND",

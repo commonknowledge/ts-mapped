@@ -258,19 +258,44 @@ export async function removeDataSourceFromPublicMaps({
   }
 }
 
-export function deletePublicMap(publicMapId: string) {
+/**
+ * Maps belonging to this organisation, so a public map can only be changed
+ * by members of the organisation that owns its map.
+ */
+function organisationMapIds(organisationId: string) {
+  return db
+    .selectFrom("map")
+    .select("map.id")
+    .where("map.organisationId", "=", organisationId);
+}
+
+export function deletePublicMap({
+  publicMapId,
+  organisationId,
+}: {
+  publicMapId: string;
+  organisationId: string;
+}) {
   return db
     .deleteFrom("publicMap")
     .where("id", "=", publicMapId)
+    .where("mapId", "in", organisationMapIds(organisationId))
     .returningAll()
     .executeTakeFirst();
 }
 
-export function unpublishPublicMap(publicMapId: string) {
+export function unpublishPublicMap({
+  publicMapId,
+  organisationId,
+}: {
+  publicMapId: string;
+  organisationId: string;
+}) {
   return db
     .updateTable("publicMap")
     .set({ published: false })
     .where("id", "=", publicMapId)
+    .where("mapId", "in", organisationMapIds(organisationId))
     .returningAll()
     .executeTakeFirst();
 }
