@@ -66,6 +66,9 @@ describe("jotai", () => {
  * view ID before the overlay's subscriptions attach. The route-level hooks in
  * src/app/(private)/map/[id]/hooks/useMapCore.ts and useMapViews.ts use
  * `useAtomValueRawSync` for that reason; this test pins the behaviour.
+ *
+ * jotai 3.1 restored the catch-up, so plain `useAtomValue` sees the write again.
+ * `useAtomValueRawSync` is kept until the map editor is checked without it.
  */
 describe("jotai react: writes between render and subscribe", () => {
   const renderWithSiblingWriter = (
@@ -90,14 +93,14 @@ describe("jotai react: writes between render and subscribe", () => {
     return { view, store, idAtom };
   };
 
-  test("useAtomValue misses the write (documents the v3 change)", () => {
+  test("useAtomValue picks the write up (restored in jotai 3.1)", () => {
     const Reader = ({ atom: a }: { atom: Atom<string | null> }) => {
       const id = useAtomValue(a);
       return <output>{String(id)}</output>;
     };
     const { view, store, idAtom } = renderWithSiblingWriter(Reader);
     expect(store.get(idAtom)).toBe("written-in-effect");
-    expect(view.container.textContent).toBe("null");
+    expect(view.container.textContent).toBe("written-in-effect");
   });
 
   test("useAtomValueRawSync picks the write up", () => {
