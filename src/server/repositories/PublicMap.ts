@@ -2,7 +2,6 @@ import { type SqlBool, type TraversedJSONPathBuilder, sql } from "kysely";
 
 import { PublicMapAccessMode } from "@/models/PublicMap";
 import { db } from "@/server/services/database";
-import type { MapConfig } from "@/models/Map";
 import type { MapViewConfig } from "@/models/MapView";
 import type { PublicMapDraft } from "@/models/PublicMap";
 import type { PublicMapUpdate } from "@/server/models/PublicMap";
@@ -88,11 +87,9 @@ export async function findPublishedPublicMapsByDataSourceId(
           dataSourceId,
         ),
         eb(
-          ref("map.config", "->").key(
-            "markerDataSourceIds",
-          ) as TraversedJSONPathBuilder<MapConfig, string>,
+          ref("map.config", "->").key("markerDataSourceIds"),
           "@>",
-          JSON.stringify([dataSourceId]),
+          eb.val([dataSourceId]),
         ),
         eb(
           ref("mapView.config", "->>").key(
