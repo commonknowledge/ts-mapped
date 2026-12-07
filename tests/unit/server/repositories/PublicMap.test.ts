@@ -8,7 +8,10 @@ import { upsertMapView } from "@/server/repositories/MapView";
 import { upsertOrganisation } from "@/server/repositories/Organisation";
 import {
   applyDraft,
+  deletePublicMap,
+  findPublicMapById,
   findPublishedPublicMapsByDataSourceId,
+  unpublishPublicMap,
 } from "@/server/repositories/PublicMap";
 
 // Shared test state
@@ -215,5 +218,80 @@ describe("findPublishedPublicMapsByDataSourceId", () => {
     const malicious = "\"}]'::jsonb; DROP TABLE public_map; --";
     const result = await findPublishedPublicMapsByDataSourceId(malicious);
     expect(result).toEqual([]);
+  });
+});
+
+describe("deletePublicMap and unpublishPublicMap", () => {
+  let ownerOrgId: string;
+  let otherOrgId: string;
+  let ownerMapId: string;
+  let publicMapId: string;
+
+  afterAll(async () => {
+    if (ownerMapId) await deleteMap(ownerMapId);
+  });
+
+  test("setup: a published public map owned by one organisation", async () => {
+    const ownerOrg = await upsertOrganisation({
+      name: "PublicMap Owner Test Org",
+    });
+    const otherOrg = await upsertOrganisation({
+      name: "PublicMap Other Test Org",
+    });
+    ownerOrgId = ownerOrg.id;
+    otherOrgId = otherOrg.id;
+
+    const map = await createMap(ownerOrgId, "PublicMap Ownership Test Map");
+    ownerMapId = map.id;
+
+    const viewId = await createView(ownerMapId, "");
+    publicMapId = randomUUID();
+    await applyDraft({
+      id: publicMapId,
+      mapId: ownerMapId,
+      viewId,
+      draft: makeDraft([]),
+    });
+  });
+
+  test("another organisation cannot unpublish it", async () => {
+    const result = await unpublishPublicMap({
+      publicMapId,
+      organisationId: otherOrgId,
+    });
+    expect(result).toBeUndefined();
+
+    const publicMap = await findPublicMapById(publicMapId);
+    expect(publicMap?.published).toBe(true);
+  });
+
+  test("another organisation cannot delete it", async () => {
+    const result = await deletePublicMap({
+      publicMapId,
+      organisationId: otherOrgId,
+    });
+    expect(result).toBeUndefined();
+
+    const publicMap = await findPublicMapById(publicMapId);
+    expect(publicMap).toBeDefined();
+  });
+
+  test("the owning organisation can unpublish it", async () => {
+    const result = await unpublishPublicMap({
+      publicMapId,
+      organisationId: ownerOrgId,
+    });
+    expect(result?.published).toBe(false);
+  });
+
+  test("the owning organisation can delete it", async () => {
+    const result = await deletePublicMap({
+      publicMapId,
+      organisationId: ownerOrgId,
+    });
+    expect(result?.id).toBe(publicMapId);
+
+    const publicMap = await findPublicMapById(publicMapId);
+    expect(publicMap).toBeUndefined();
   });
 });

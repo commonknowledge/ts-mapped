@@ -56,6 +56,10 @@ export const mapViewRouter = router({
   delete: mapWriteProcedure
     .input(z.object({ viewId: z.string() }))
     .mutation(async ({ input }) => {
+      await assertViewBelongsToMap({
+        viewId: input.viewId,
+        mapId: input.mapId,
+      });
       await deleteMapView(input.viewId);
       return true;
     }),

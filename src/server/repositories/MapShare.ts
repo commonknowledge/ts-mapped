@@ -1,7 +1,6 @@
 import { randomBytes } from "crypto";
 
 import { db } from "@/server/services/database";
-import type { MapConfig } from "@/models/Map";
 import type { MapViewConfig } from "@/models/MapView";
 import type { TraversedJSONPathBuilder } from "kysely";
 
@@ -104,11 +103,9 @@ export function findMapShareVisualisingDataSource({
           dataSourceId,
         ),
         eb(
-          ref("map.config", "->").key(
-            "markerDataSourceIds",
-          ) as TraversedJSONPathBuilder<MapConfig, string>,
+          ref("map.config", "->").key("markerDataSourceIds"),
           "@>",
-          JSON.stringify([dataSourceId]),
+          eb.val([dataSourceId]),
         ),
         exists(
           selectFrom("mapView")

@@ -4,6 +4,7 @@ import { DataSourceRecordType } from "@/models/DataSource";
 import { PublicMapAccessMode, publicMapDraftSchema } from "@/models/PublicMap";
 import { findDataSourceById } from "@/server/repositories/DataSource";
 import { createMap, updateMap } from "@/server/repositories/Map";
+import { assertViewBelongsToMap } from "@/server/repositories/MapView";
 import {
   applyDraft,
   checkHostAvailability,
@@ -136,6 +137,10 @@ export const publicMapRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
+      await assertViewBelongsToMap({
+        viewId: input.viewId,
+        mapId: ctx.map.id,
+      });
       return saveDraft({
         id: input.publicMapId,
         mapId: ctx.map.id,
@@ -153,6 +158,11 @@ export const publicMapRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
+      await assertViewBelongsToMap({
+        viewId: input.viewId,
+        mapId: ctx.map.id,
+      });
+
       // Check hostname availability before publishing
       if (input.draft.host) {
         const existing = await checkHostAvailability(
@@ -189,7 +199,11 @@ export const publicMapRouter = router({
     }),
   discardDraft: mapWriteProcedure
     .input(z.object({ viewId: z.string() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      await assertViewBelongsToMap({
+        viewId: input.viewId,
+        mapId: ctx.map.id,
+      });
       const result = await discardDraft(input.viewId);
       if (!result) {
         throw new TRPCError({
@@ -212,8 +226,11 @@ export const publicMapRouter = router({
     }),
   delete: organisationProcedure
     .input(z.object({ publicMapId: z.string() }))
-    .mutation(async ({ input }) => {
-      const result = await deletePublicMap(input.publicMapId);
+    .mutation(async ({ ctx, input }) => {
+      const result = await deletePublicMap({
+        publicMapId: input.publicMapId,
+        organisationId: ctx.organisation.id,
+      });
       if (!result) {
         throw new TRPCError({
           code: "NOT_FOUND",
@@ -224,8 +241,11 @@ export const publicMapRouter = router({
     }),
   unpublish: organisationProcedure
     .input(z.object({ publicMapId: z.string() }))
-    .mutation(async ({ input }) => {
-      const result = await unpublishPublicMap(input.publicMapId);
+    .mutation(async ({ ctx, input }) => {
+      const result = await unpublishPublicMap({
+        publicMapId: input.publicMapId,
+        organisationId: ctx.organisation.id,
+      });
       if (!result) {
         throw new TRPCError({
           code: "NOT_FOUND",

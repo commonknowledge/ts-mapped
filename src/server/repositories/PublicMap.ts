@@ -2,7 +2,6 @@ import { type SqlBool, type TraversedJSONPathBuilder, sql } from "kysely";
 
 import { PublicMapAccessMode } from "@/models/PublicMap";
 import { db } from "@/server/services/database";
-import type { MapConfig } from "@/models/Map";
 import type { MapViewConfig } from "@/models/MapView";
 import type { PublicMapDraft } from "@/models/PublicMap";
 import type { PublicMapUpdate } from "@/server/models/PublicMap";
@@ -88,11 +87,9 @@ export async function findPublishedPublicMapsByDataSourceId(
           dataSourceId,
         ),
         eb(
-          ref("map.config", "->").key(
-            "markerDataSourceIds",
-          ) as TraversedJSONPathBuilder<MapConfig, string>,
+          ref("map.config", "->").key("markerDataSourceIds"),
           "@>",
-          JSON.stringify([dataSourceId]),
+          eb.val([dataSourceId]),
         ),
         eb(
           ref("mapView.config", "->>").key(
@@ -258,19 +255,44 @@ export async function removeDataSourceFromPublicMaps({
   }
 }
 
-export function deletePublicMap(publicMapId: string) {
+/**
+ * Maps belonging to this organisation, so a public map can only be changed
+ * by members of the organisation that owns its map.
+ */
+function organisationMapIds(organisationId: string) {
+  return db
+    .selectFrom("map")
+    .select("map.id")
+    .where("map.organisationId", "=", organisationId);
+}
+
+export function deletePublicMap({
+  publicMapId,
+  organisationId,
+}: {
+  publicMapId: string;
+  organisationId: string;
+}) {
   return db
     .deleteFrom("publicMap")
     .where("id", "=", publicMapId)
+    .where("mapId", "in", organisationMapIds(organisationId))
     .returningAll()
     .executeTakeFirst();
 }
 
-export function unpublishPublicMap(publicMapId: string) {
+export function unpublishPublicMap({
+  publicMapId,
+  organisationId,
+}: {
+  publicMapId: string;
+  organisationId: string;
+}) {
   return db
     .updateTable("publicMap")
     .set({ published: false })
     .where("id", "=", publicMapId)
+    .where("mapId", "in", organisationMapIds(organisationId))
     .returningAll()
     .executeTakeFirst();
 }
