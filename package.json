@@ -147,7 +147,7 @@
     "madge": "^8.0.0",
     "npm-run-all2": "^9.1.0",
     "prettier": "^3.10.2",
-    "react-email": "^6.9.5",
+    "react-email": "^6.11.18",
     "typescript": "^5",
     "typescript-eslint": "^8.74.0",
     "vite-tsconfig-paths": "^6.1.1",
