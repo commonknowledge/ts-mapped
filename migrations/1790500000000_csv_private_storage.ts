@@ -53,7 +53,7 @@ const assertMinioIsLocalOrOnRender = () => {
     return;
   }
   throw new Error(
-    `Refusing to move CSVs: MINIO_DOMAIN is ${process.env.MINIO_DOMAIN}, which is not a local MinIO, and this is not running on Render. Point the MINIO_ variables in .env at a local MinIO (docker compose --profile minio up -d), then run the migration again.`,
+    `Refusing to move CSVs: MINIO_DOMAIN is ${process.env.MINIO_DOMAIN}, which is not a local MinIO, and this is not running on Render. Point the MINIO_ variables in .env at a local MinIO (docker compose up -d), then run the migration again.`,
   );
 };
 
