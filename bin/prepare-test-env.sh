@@ -24,8 +24,12 @@ else
   BWS_SECRET_RESPONSE=$(docker run --env-file .env -e BWS_ACCESS_TOKEN=$BWS_ACCESS_TOKEN --rm bitwarden/bws secret get $BWS_TEST_CREDENTIALS_SECRET 2>/tmp/bws-secret-response-error.txt)
   BWS_TEST_CREDENTIALS=$(echo "$BWS_SECRET_RESPONSE" | jq ".value" | jq -r '.' | jq '.')
 
-  echo "Bitwarden response: $BWS_SECRET_RESPONSE"
-  echo "Bitwarden error: $(cat /tmp/bws-secret-response-error.txt)"
+  # Never print the response: it is the full set of test credentials, and CI
+  # logs are public
+  if [ -z "$BWS_TEST_CREDENTIALS" ] || [ "$BWS_TEST_CREDENTIALS" = "null" ]; then
+    echo "Could not download test credentials from Bitwarden:"
+    cat /tmp/bws-secret-response-error.txt
+  fi
 
   echo $BWS_TEST_CREDENTIALS > $PARENT_DIR/test_credentials.json
 fi
