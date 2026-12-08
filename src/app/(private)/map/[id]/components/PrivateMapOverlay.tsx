@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useSubscription } from "@trpc/tanstack-react-query";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useDataSourceListCache } from "@/app/(private)/hooks/useDataSourceListCache";
 import { useMarkerQueries } from "@/app/(private)/map/[id]/hooks/useMarkerQueries";
 import { useTable } from "@/app/(private)/map/[id]/hooks/useTable";
@@ -32,6 +32,7 @@ import Loading from "./Loading";
 import MapInfoPopup from "./MapInfoPopup";
 import PrivateMapControls from "./PrivateMapControls";
 import MapTable from "./table/MapTable";
+import type { PanelSize } from "react-resizable-panels";
 
 export default function PrivateMapOverlay() {
   const mapRef = useMapRef();
@@ -77,13 +78,11 @@ export default function PrivateMapOverlay() {
     }
   }, [map?.infoContent, mapId, setInfoPopupOpen]);
 
-  const panelGroupRef = useRef<HTMLDivElement>(null);
   const setMapBottomPadding = useSetMapBottomPadding();
 
   const updateMapBottomPadding = useCallback(
-    (tablePercent: number) => {
-      const containerHeight = panelGroupRef.current?.clientHeight ?? 0;
-      setMapBottomPadding(Math.round((tablePercent / 100) * containerHeight));
+    (tableSize: PanelSize) => {
+      setMapBottomPadding(Math.round(tableSize.inPixels));
       // Resize after a tick so the container has updated
       setTimeout(() => mapRef?.current?.resize(), 0);
     },
@@ -130,12 +129,9 @@ export default function PrivateMapOverlay() {
         <div className="pointer-events-auto">
           <PrivateMapControls />
         </div>
-        <div
-          ref={panelGroupRef}
-          className="flex flex-col gap-4 grow relative min-w-0"
-        >
-          <ResizablePanelGroup direction="vertical">
-            <ResizablePanel className="relative" id="map" order={0}>
+        <div className="flex flex-col gap-4 grow relative min-w-0">
+          <ResizablePanelGroup orientation="vertical">
+            <ResizablePanel className="relative" id="map">
               {/* Map is rendered by the shared layout and shows through this transparent area */}
             </ResizablePanel>
             {selectedDataSourceId && (
@@ -146,10 +142,9 @@ export default function PrivateMapOverlay() {
                   className="pointer-events-auto"
                 />
                 <ResizablePanel
-                  defaultSize={50}
+                  defaultSize="50%"
                   onResize={updateMapBottomPadding}
                   id="table"
-                  order={1}
                   className="pointer-events-auto"
                 >
                   <div className="transition-all h-full" style={paddedStyle}>
