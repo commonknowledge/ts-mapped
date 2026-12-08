@@ -35,7 +35,7 @@ export const assertMinioIsLocalOrOnRender = (action: string) => {
     return;
   }
   throw new Error(
-    `Refusing to ${action}: MINIO_DOMAIN is ${process.env.MINIO_DOMAIN}, which is not a local MinIO, and this is not running on Render. Point the MINIO_ variables in .env at a local MinIO (docker compose --profile minio up -d).`,
+    `Refusing to ${action}: MINIO_DOMAIN is ${process.env.MINIO_DOMAIN}, which is not a local MinIO, and this is not running on Render. Point the MINIO_ variables in .env at a local MinIO (docker compose up -d).`,
   );
 };
 
