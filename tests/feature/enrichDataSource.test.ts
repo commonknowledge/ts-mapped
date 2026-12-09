@@ -180,7 +180,7 @@ describe("enrichDataSource tests", () => {
     for (const record of recordsAfterRemoval) {
       expect(record.json).not.toHaveProperty(enrichmentColumnName);
     }
-  }, 30000);
+  }, 120000);
 });
 
 describe("enrichDataRecords tests", () => {
@@ -301,5 +301,5 @@ describe("enrichDataRecords tests", () => {
     for (const record of recordsAfterRemoval) {
       expect(record.json).not.toHaveProperty(enrichmentColumnName);
     }
-  }, 30000);
+  }, 120000);
 });

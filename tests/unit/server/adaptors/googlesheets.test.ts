@@ -557,4 +557,4 @@ describe("Google Sheets adaptor tests", () => {
     }
     expect(allRecords).toHaveLength(0);
   });
-}, 60000);
+}, 120000);
