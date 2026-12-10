@@ -7,7 +7,7 @@ import {
   LogOutIcon,
   SettingsIcon,
 } from "lucide-react";
-import { logout } from "@/auth/logout";
+import { signOutAction } from "@/auth/actions";
 import { useCurrentUser } from "@/hooks";
 import { useOrganisations } from "@/hooks/useOrganisations";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shadcn/ui/avatar";
@@ -27,7 +27,6 @@ import {
 import { cn } from "@/shadcn/utils";
 import { getInitials } from "@/utils/text";
 import { Link } from "./Link";
-import type { SyntheticEvent } from "react";
 
 export default function SidebarUserMenu() {
   const { currentUser: user } = useCurrentUser();
@@ -37,11 +36,6 @@ export default function SidebarUserMenu() {
     setOrganisationId,
     currentOrganisation,
   } = useOrganisations();
-
-  const onSubmitLogout = async (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    await logout();
-  };
 
   return (
     <DropdownMenu>
@@ -132,7 +126,7 @@ export default function SidebarUserMenu() {
 
         <DropdownMenuSeparator />
 
-        <form onSubmit={onSubmitLogout}>
+        <form action={signOutAction}>
           <button type="submit" className="w-full">
             <DropdownMenuItem>
               <LogOutIcon />

@@ -7,6 +7,7 @@ import deleteLegacyPublicCsvs from "@/server/commands/deleteLegacyPublicCsvs";
 import ensureOrganisationMap from "@/server/commands/ensureOrganisationMap";
 import importAreaSet from "@/server/commands/importAreaSet";
 import importPostcodes from "@/server/commands/importPostcodes";
+import migrateUsersToWorkOS from "@/server/commands/migrateUsersToWorkOS";
 import populateGeocodeCache from "@/server/commands/populateGeocodeCache";
 import regeocode from "@/server/commands/regeocode";
 import removeDevWebhooks from "@/server/commands/removeDevWebhooks";
@@ -32,6 +33,7 @@ import { getPubSub } from "@/server/services/pubsub";
 import { boss } from "@/server/services/queue";
 import { getClient as getRedisClient } from "@/server/services/redis";
 import { stopPublicTunnel } from "@/server/services/urls";
+import { findOrCreateWorkOSUser } from "@/server/services/workosAuth";
 import { runWorker } from "@/server/services/worker";
 
 const program = new Command();
@@ -148,16 +150,23 @@ program
     "--org <organisation>",
     "The name of an organisation this user belongs to",
   )
-  .description("Create a new user")
+  .description(
+    "Create a new user, in WorkOS too. An existing WorkOS user keeps their password.",
+  )
   .action(async (options) => {
     try {
       const org = await upsertOrganisation({
         name: options.org,
       });
+      const { workosUserId } = await findOrCreateWorkOSUser({
+        email: options.email,
+        name: options.name,
+        password: options.password ? { plain: options.password } : undefined,
+      });
       const user = await upsertUser({
         email: options.email,
         name: options.name,
-        password: options.password,
+        workosUserId,
       });
       await upsertOrganisationUser({ organisationId: org.id, userId: user.id });
       await ensureOrganisationMap(org.id);
@@ -165,6 +174,23 @@ program
     } catch (error) {
       logger.error("Could not create user", { error });
     }
+  });
+
+program
+  .command("migrateUsersToWorkOS")
+  .option(
+    "--dry-run",
+    "Report what would be migrated without changing anything",
+  )
+  .option("--email <email>", "Only migrate the user with this email")
+  .description(
+    "Copy users and their password hashes into WorkOS, and link them",
+  )
+  .action(async (options) => {
+    await migrateUsersToWorkOS({
+      dryRun: Boolean(options.dryRun),
+      email: options.email,
+    });
   });
 
 program

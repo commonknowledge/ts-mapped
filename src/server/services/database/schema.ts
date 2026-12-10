@@ -62,7 +62,8 @@ export interface Area {
 export interface User {
   id: string; // uuid, PRIMARY KEY, DEFAULT gen_random_uuid()
   email: string; // text, UNIQUE, NOT NULL
-  passwordHash: string; // text, NOT NULL
+  passwordHash: string | null; // text, NULL — legacy, imported into WorkOS
+  workosUserId: string | null; // text, UNIQUE, NULL — the user's WorkOS user ID
   name: string; // text, NOT NULL, DEFAULT ''
   avatarUrl: string | null; // text, NULL
   role: string | null; // text, NULL — 'Advocate' or 'Superadmin'

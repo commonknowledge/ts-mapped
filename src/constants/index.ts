@@ -59,7 +59,13 @@ export const NOTES_COLUMN = `${ENRICHMENT_COLUMN_PREFIX}Notes`;
 
 export const GE_DATA_SOURCE_NAME = "2024 General Election Results";
 
-export const JWT_LIFETIME_SECONDS = 24 * 60 * 60;
+// Carries an invitation token through the WorkOS sign up, so the callback
+// route can accept the invitation once the user has an account
+export const INVITATION_COOKIE_NAME = "MappedInvitation";
+export const INVITATION_COOKIE_LIFETIME_SECONDS = 60 * 60;
+
+// Query parameter for the reason a sign in was refused, on the login page
+export const LOGIN_ERROR_PARAM = "error";
 
 // Lifetime of both a magic link (to a moderated public map or a shared
 // map) and the access grant it mints (see PublicMapAccessGrant and

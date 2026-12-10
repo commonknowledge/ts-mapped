@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { findOrganisationsByUserId } from "@/server/repositories/Organisation";
-import { findUserByEmailAndPassword } from "@/server/repositories/User";
+import { findUserByEmailAndPassword } from "@/server/services/workosAuth";
 import { db } from "@/server/services/database";
 import type { NextRequest } from "next/server";
 

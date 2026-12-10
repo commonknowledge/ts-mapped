@@ -43,7 +43,6 @@ async function createSenderOrg() {
 async function createTestUser(role?: UserRole | null, organisationId?: string) {
   const user = await upsertUser({
     email: `test-${uuidv4()}@example.com`,
-    password: "test-password-123",
     name: "Test User",
     avatarUrl: null,
   });

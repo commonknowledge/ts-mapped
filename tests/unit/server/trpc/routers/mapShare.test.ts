@@ -12,7 +12,6 @@ const mapIds: string[] = [];
 async function createTestUser() {
   const user = await upsertUser({
     email: `test-${uuidv4()}@example.com`,
-    password: "test-password-123",
     name: "Test User",
     avatarUrl: null,
   });
