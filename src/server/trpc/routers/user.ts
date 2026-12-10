@@ -62,7 +62,9 @@ export const userRouter = router({
     .input(
       z
         .object({
-          currentPassword: passwordSchema,
+          // Only the new password must meet the rules: older passwords may
+          // not, and WorkOS decides whether this one is correct
+          currentPassword: z.string().min(1, "Enter your current password"),
           newPassword: passwordSchema,
           newPasswordValidation: passwordSchema,
         })

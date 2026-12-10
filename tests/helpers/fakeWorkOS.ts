@@ -41,6 +41,20 @@ const fakeClient = {
       };
     },
     revokeSession: async () => undefined,
+    updateUser: async ({
+      userId,
+      password,
+    }: {
+      userId: string;
+      password?: string;
+    }) => {
+      for (const account of accounts.values()) {
+        if (account.workosUserId === userId && password) {
+          account.password = password;
+        }
+      }
+      return { id: userId };
+    },
   },
 };
 
