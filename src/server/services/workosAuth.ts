@@ -1,17 +1,11 @@
-import { createHmac } from "crypto";
 import {
   NotFoundException,
   RateLimitExceededException,
 } from "@workos-inc/node";
 import { decodeJwt } from "jose";
 import { NextResponse } from "next/server";
-import {
-  REST_AUTH_CACHE_KEY_PREFIX,
-  REST_AUTH_CACHE_LIFETIME_SECONDS,
-} from "@/constants";
 import { findUserByWorkosUserId } from "@/server/repositories/User";
 import logger from "@/server/services/logger";
-import { getClient as getRedisClient } from "@/server/services/redis";
 import { getWorkOSClient, getWorkOSClientId } from "@/server/services/workos";
 import { isWorkOSCredentialError } from "@/server/utils/workosErrors";
 
@@ -66,10 +60,7 @@ export async function verifyWorkOSPassword({
 
 /**
  * Finds the Mapped user for an email and password, for the REST API's Basic
- * auth. Checked by WorkOS, with each successful check cached briefly so that
- * clients polling the API don't call WorkOS on every request. The cache key
- * is an HMAC of the credentials, so they are never stored. A changed
- * password keeps working through the API until its entry expires.
+ * auth. Checked by WorkOS on every request.
  *
  * Throws if WorkOS cannot be reached or refuses the check for a reason other
  * than the credentials (see verifyWorkOSPassword).
@@ -81,26 +72,9 @@ export async function findUserByEmailAndPassword({
   email: string;
   password: string;
 }) {
-  const redis = getRedisClient();
-  const cacheKey = `${REST_AUTH_CACHE_KEY_PREFIX}${createHmac(
-    "sha256",
-    process.env.JWT_SECRET || "",
-  )
-    .update(`${email}:${password}`)
-    .digest("hex")}`;
-
-  let workosUserId = await redis.get(cacheKey);
+  const workosUserId = await verifyWorkOSPassword({ email, password });
   if (!workosUserId) {
-    workosUserId = await verifyWorkOSPassword({ email, password });
-    if (!workosUserId) {
-      return null;
-    }
-    await redis.set(
-      cacheKey,
-      workosUserId,
-      "EX",
-      REST_AUTH_CACHE_LIFETIME_SECONDS,
-    );
+    return null;
   }
   return (await findUserByWorkosUserId(workosUserId)) ?? null;
 }

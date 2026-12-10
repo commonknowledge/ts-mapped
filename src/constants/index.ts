@@ -66,11 +66,6 @@ export const PASSWORD_REQUIREMENTS =
 export const PASSWORD_REQUIREMENTS_NOT_MET =
   "This password doesn't meet the requirements.";
 
-// Successful REST API password checks are cached in Redis for this long,
-// so polling clients don't call WorkOS on every request
-export const REST_AUTH_CACHE_KEY_PREFIX = "rest_auth:";
-export const REST_AUTH_CACHE_LIFETIME_SECONDS = 5 * 60;
-
 // Carries an invitation token through the WorkOS sign up, so the callback
 // route can accept the invitation once the user has an account
 export const INVITATION_COOKIE_NAME = "MappedInvitation";
