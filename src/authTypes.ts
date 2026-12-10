@@ -10,7 +10,6 @@ export interface CurrentUser {
 }
 
 export interface ServerSession {
-  jwt: string | null;
   currentUser: CurrentUser | null;
 }
 

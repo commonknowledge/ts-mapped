@@ -18,6 +18,18 @@ export async function register() {
       logger.error("Failed to start: missing JWT_SECRET environment variable");
       process.exit(1);
     }
+    const missingWorkOSVars = [
+      "WORKOS_API_KEY",
+      "WORKOS_CLIENT_ID",
+      "WORKOS_COOKIE_PASSWORD",
+      "NEXT_PUBLIC_WORKOS_REDIRECT_URI",
+    ].filter((name) => !process.env[name]);
+    if (missingWorkOSVars.length) {
+      logger.error(
+        `Failed to start: missing ${missingWorkOSVars.join(", ")} environment variable(s)`,
+      );
+      process.exit(1);
+    }
 
     if (!getBooleanEnvVar("SKIP_WORKER")) {
       const { runWorker } = await import("./server/services/worker");

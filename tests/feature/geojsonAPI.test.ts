@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { v4 as uuidv4 } from "uuid";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/rest/data-sources/[dataSourceId]/geojson/route";
 import {
   ColumnType,
@@ -14,7 +14,14 @@ import { upsertOrganisation } from "@/server/repositories/Organisation";
 import { upsertUser } from "@/server/repositories/User";
 import { db } from "@/server/services/database";
 import { createCsvFileKey } from "@/server/services/minio";
+import { addFakeWorkOSAccount } from "../helpers/fakeWorkOS";
 import type { Feature } from "geojson";
+
+// Hoisted above the imports, so the helper must be imported inside
+vi.mock(
+  "@/server/services/workos",
+  async () => (await import("../helpers/fakeWorkOS")).fakeWorkOSModule,
+);
 
 describe("GeoJSON REST API", () => {
   let testUser: Awaited<ReturnType<typeof upsertUser>>;
@@ -26,12 +33,13 @@ describe("GeoJSON REST API", () => {
     console.warn("Set npm config set strict-ssl false");
 
     // Create test user
-    testUser = await upsertUser({
-      email: `test-geojson-${uuidv4()}@example.com`,
-      password: testPassword,
-      name: "Test User",
-      avatarUrl: null,
-    });
+    testUser = await upsertUser(
+      withFakeWorkOSAccount({
+        email: `test-geojson-${uuidv4()}@example.com`,
+        password: testPassword,
+        name: "Test User",
+      }),
+    );
 
     // Create test organisation
     testOrganisation = await upsertOrganisation({
@@ -198,12 +206,13 @@ describe("GeoJSON REST API", () => {
 
   it("should return 403 for user without access to data source", async () => {
     // Create another user not in the organisation
-    const otherUser = await upsertUser({
-      email: `other-user-${uuidv4()}@example.com`,
-      password: testPassword,
-      name: "Other User",
-      avatarUrl: null,
-    });
+    const otherUser = await upsertUser(
+      withFakeWorkOSAccount({
+        email: `other-user-${uuidv4()}@example.com`,
+        password: testPassword,
+        name: "Other User",
+      }),
+    );
 
     const response = await GET(
       createNextRequest({
@@ -331,3 +340,16 @@ const createNextRequest = ({
     headers: authorization ? { Authorization: `Basic ${authorization}` } : {},
   });
 };
+
+function withFakeWorkOSAccount({
+  email,
+  password,
+  name,
+}: {
+  email: string;
+  password: string;
+  name: string;
+}) {
+  const workosUserId = addFakeWorkOSAccount({ email, password });
+  return { email, name, workosUserId };
+}

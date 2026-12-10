@@ -33,6 +33,14 @@ export function listPendingInvitations(senderOrganisationId: string) {
     .execute();
 }
 
+export function findInvitationById(id: string) {
+  return db
+    .selectFrom("invitation")
+    .where("id", "=", id)
+    .selectAll()
+    .executeTakeFirst();
+}
+
 export function findAndUseInvitation(id: string) {
   return db
     .updateTable("invitation")

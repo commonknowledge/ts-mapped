@@ -37,13 +37,11 @@ export default function UserSettingsForm() {
 
   const form = useForm({
     defaultValues: {
-      email: currentUser?.email || "",
       name: currentUser?.name || "",
       avatarUrl: currentUser?.avatarUrl || "",
     },
     onSubmit: async ({ value }) => {
       updateUser({
-        email: value.email,
         name: value.name,
         avatarUrl: value.avatarUrl || undefined,
       });
@@ -74,24 +72,18 @@ export default function UserSettingsForm() {
         )}
       </form.Field>
 
-      <form.Field name="email">
-        {(field) => (
-          <FormFieldWrapper
-            label="Email"
-            id={field.name}
-            error={fieldErrors?.[field.name]}
-          >
-            <Input
-              name={field.name}
-              id={field.name}
-              type="email"
-              required
-              value={field.state.value}
-              onChange={(e) => field.handleChange(e.target.value)}
-            />
-          </FormFieldWrapper>
-        )}
-      </form.Field>
+      {/* Read only: WorkOS owns the email address, and changing it there
+          needs verifying. Superadmins can change it on request. */}
+      <FormFieldWrapper label="Email" id="email">
+        <Input
+          name="email"
+          id="email"
+          type="email"
+          value={currentUser?.email || ""}
+          readOnly
+          disabled
+        />
+      </FormFieldWrapper>
 
       <form.Field name="name">
         {(field) => (

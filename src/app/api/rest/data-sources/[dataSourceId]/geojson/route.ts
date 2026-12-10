@@ -4,7 +4,7 @@ import { recordFilterSchema, recordSortSchema } from "@/models/MapView";
 import { findDataRecordsByDataSource } from "@/server/repositories/DataRecord";
 import { findDataSourceById } from "@/server/repositories/DataSource";
 import { findOrganisationForUser } from "@/server/repositories/Organisation";
-import { findUserByEmailAndPassword } from "@/server/repositories/User";
+import { findUserByEmailAndPassword } from "@/server/services/workosAuth";
 import type { DataRecord } from "@/models/DataRecord";
 import type { Feature, FeatureCollection, Point } from "geojson";
 import type { NextRequest } from "next/server";
