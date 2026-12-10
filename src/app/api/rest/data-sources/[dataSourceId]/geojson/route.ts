@@ -4,7 +4,10 @@ import { recordFilterSchema, recordSortSchema } from "@/models/MapView";
 import { findDataRecordsByDataSource } from "@/server/repositories/DataRecord";
 import { findDataSourceById } from "@/server/repositories/DataSource";
 import { findOrganisationForUser } from "@/server/repositories/Organisation";
-import { findUserByEmailAndPassword } from "@/server/services/workosAuth";
+import {
+  findUserByEmailAndPassword,
+  passwordCheckUnavailableResponse,
+} from "@/server/services/workosAuth";
 import type { DataRecord } from "@/models/DataRecord";
 import type { Feature, FeatureCollection, Point } from "geojson";
 import type { NextRequest } from "next/server";
@@ -142,7 +145,12 @@ export async function GET(
   }
 
   // Authenticate user with email and password
-  const user = await findUserByEmailAndPassword({ email, password });
+  let user;
+  try {
+    user = await findUserByEmailAndPassword({ email, password });
+  } catch (error) {
+    return passwordCheckUnavailableResponse(error);
+  }
   if (!user) {
     return new NextResponse(JSON.stringify({ error: "Invalid credentials" }), {
       status: 401,

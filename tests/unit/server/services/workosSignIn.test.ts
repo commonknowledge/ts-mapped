@@ -4,7 +4,11 @@ import { afterAll, describe, expect, test, vi } from "vitest";
 import { getJwtSecret } from "@/auth/jwtSecret";
 import { DEFAULT_TRIAL_PERIOD_DAYS } from "@/constants";
 import { SignInRefusal } from "@/models/SignIn";
-import { createInvitation } from "@/server/repositories/Invitation";
+import {
+  acceptInvitation,
+  createInvitation,
+  findInvitationById,
+} from "@/server/repositories/Invitation";
 import { upsertOrganisation } from "@/server/repositories/Organisation";
 import { findOrganisationUser } from "@/server/repositories/OrganisationUser";
 import {
@@ -192,6 +196,49 @@ describe("linkSignedInUser", () => {
       });
       expect(secondUser.id).toBe(firstUser.id);
       expect(secondUser.trialEndsAt).toEqual(firstUser.trialEndsAt);
+    });
+
+    test("does not give an existing user a trial", async () => {
+      const email = newEmail();
+      const signedIn = workosUser({ email });
+      const existing = await upsertUser({
+        email,
+        name: "Existing",
+        workosUserId: signedIn.id,
+      });
+      const { org, token } = await createInvite({
+        email,
+        trialDays: DEFAULT_TRIAL_PERIOD_DAYS,
+      });
+
+      const user = await linkSignedInUser({
+        workosUser: signedIn,
+        invitationToken: token,
+      });
+      expect(user.id).toBe(existing.id);
+      expect(user.trialEndsAt).toBeNull();
+      expect(await findOrganisationUser(org.id, user.id)).toBeTruthy();
+    });
+
+    test("leaves the invitation unused if accepting fails", async () => {
+      const email = newEmail();
+      const org = await upsertOrganisation({ name: `Org ${uuidv4()}` });
+      const invitation = await createInvitation({
+        email,
+        name: "Invited User",
+        organisationId: org.id,
+        senderOrganisationId: org.id,
+      });
+
+      // An existing user ID that does not exist makes a later step fail
+      await expect(
+        acceptInvitation({
+          invitationId: invitation.id,
+          existingUserId: uuidv4(),
+          workosUserId: `user_${uuidv4()}`,
+        }),
+      ).rejects.toThrow();
+      expect((await findInvitationById(invitation.id))?.used).toBe(false);
     });
 
     test("refuses an invitation for a different email", async () => {

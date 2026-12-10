@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "@/auth";
+import { getRequestSession } from "@/auth/requestSession";
 import { MAX_FILE_SIZE } from "@/constants";
 import { findOrganisationForUser } from "@/server/repositories/Organisation";
 import logger from "@/server/services/logger";
 import { createCsvFileKey, uploadPrivateFile } from "@/server/services/minio";
 import type { CSVUploadResponseBody } from "@/types";
+import type { User } from "@/models/User";
 import type { NextRequest } from "next/server";
 
 /**
@@ -16,7 +17,17 @@ import type { NextRequest } from "next/server";
 export async function POST(
   request: NextRequest,
 ): Promise<NextResponse<CSVUploadResponseBody>> {
-  const { currentUser } = await getServerSession();
+  const { currentUser, withSessionCookies } = await getRequestSession(request);
+  return withSessionCookies(await upload({ request, currentUser }));
+}
+
+async function upload({
+  request,
+  currentUser,
+}: {
+  request: NextRequest;
+  currentUser: User | null;
+}): Promise<NextResponse<CSVUploadResponseBody>> {
   if (!currentUser) {
     return new NextResponse("Forbidden", { status: 403 });
   }

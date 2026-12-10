@@ -10,6 +10,9 @@ import { v4 as uuidv4 } from "uuid";
 // Passwords the fake rejects, as WorkOS's password policy would
 export const FAKE_WEAK_PASSWORD = "12345678";
 
+// Password checks for this email fail as if WorkOS were down
+export const FAKE_UNAVAILABLE_EMAIL = "workos-unavailable@example.com";
+
 const accounts = new Map<string, { workosUserId: string; password: string }>();
 
 /** Registers a WorkOS account, returning its WorkOS user ID. */
@@ -34,9 +37,16 @@ const fakeClient = {
       email: string;
       password: string;
     }) => {
+      if (email === FAKE_UNAVAILABLE_EMAIL) {
+        throw Object.assign(new Error("Service unavailable"), { status: 503 });
+      }
       const account = accounts.get(email);
       if (!account || account.password !== password) {
-        throw new Error("Invalid credentials");
+        // The shape WorkOS uses for a wrong password
+        throw Object.assign(new Error("Invalid credentials"), {
+          status: 400,
+          code: "invalid_credentials",
+        });
       }
       return {
         user: { id: account.workosUserId },

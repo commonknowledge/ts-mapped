@@ -13,7 +13,10 @@ import { upsertOrganisation } from "@/server/repositories/Organisation";
 import { upsertUser } from "@/server/repositories/User";
 import { db } from "@/server/services/database";
 import { createCsvFileKey } from "@/server/services/minio";
-import { addFakeWorkOSAccount } from "../helpers/fakeWorkOS";
+import {
+  FAKE_UNAVAILABLE_EMAIL,
+  addFakeWorkOSAccount,
+} from "../helpers/fakeWorkOS";
 
 // Hoisted above the imports, so the helper must be imported inside
 vi.mock(
@@ -189,6 +192,16 @@ describe("Data sources REST API", () => {
       }),
     );
     expect(response.status).toBe(200);
+  });
+
+  it("should return 503 when WorkOS cannot check the password", async () => {
+    const response = await GET(
+      createNextRequest({
+        url: endpointUrl(),
+        credentials: { email: FAKE_UNAVAILABLE_EMAIL, password: "anything" },
+      }),
+    );
+    expect(response.status).toBe(503);
   });
 
   it("should authenticate when password contains colons", async () => {

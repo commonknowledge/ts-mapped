@@ -17,7 +17,8 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
   // Reads and refreshes the WorkOS session. Must run on every route that
-  // calls getServerSession(), which includes API routes.
+  // calls getServerSession(), which includes API routes. The upload routes
+  // are left out (see the matcher) and use getRequestSession() instead.
   const { session, headers: authkitHeaders } = await authkit(request);
   const { requestHeaders, responseHeaders } = partitionAuthkitHeaders(
     request,
@@ -78,7 +79,9 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico, logo.svg, etc.
      * - ingest (PostHog proxy)
+     * - api/upload and api/csv-upload: Next buffers a proxied request body
+     *   only up to 10MB, which would cut off large uploads
      */
-    "/((?!_next/static|_next/image|favicon\\.ico|logo\\..*|ingest).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|logo\\..*|ingest|api/upload|api/csv-upload).*)",
   ],
 };

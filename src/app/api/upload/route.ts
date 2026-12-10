@@ -2,12 +2,13 @@ import { randomBytes } from "crypto";
 import { mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { NextResponse } from "next/server";
-import { getServerSession } from "@/auth";
+import { getRequestSession } from "@/auth/requestSession";
 import { MAX_FILE_SIZE } from "@/constants";
 import logger from "@/server/services/logger";
 import { isMinioConfigured, uploadFile } from "@/server/services/minio";
 import { getBaseDir } from "@/server/utils";
 import type { UploadResponseBody } from "@/types";
+import type { User } from "@/models/User";
 import type { NextRequest } from "next/server";
 
 /**
@@ -18,7 +19,17 @@ import type { NextRequest } from "next/server";
 export async function POST(
   request: NextRequest,
 ): Promise<NextResponse<UploadResponseBody>> {
-  const { currentUser } = await getServerSession();
+  const { currentUser, withSessionCookies } = await getRequestSession(request);
+  return withSessionCookies(await upload({ request, currentUser }));
+}
+
+async function upload({
+  request,
+  currentUser,
+}: {
+  request: NextRequest;
+  currentUser: User | null;
+}): Promise<NextResponse<UploadResponseBody>> {
   if (!currentUser) {
     return new NextResponse("Forbidden", { status: 403 });
   }

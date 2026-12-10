@@ -1,6 +1,5 @@
 import { Link } from "@/components/Link";
 import { LOGIN_ERROR_PARAM } from "@/constants";
-import { SignInRefusal } from "@/models/SignIn";
 import { Button } from "@/shadcn/ui/button";
 import {
   Card,
@@ -11,20 +10,12 @@ import {
 } from "@/shadcn/ui/card";
 import { Separator } from "@/shadcn/ui/separator";
 import { getSafeRedirectPath } from "@/utils/redirect";
+import {
+  DEFAULT_ERROR_MESSAGE,
+  ERROR_MESSAGES,
+  WAITLIST_URL,
+} from "./constants";
 import RedirectToSignIn from "./RedirectToSignIn";
-
-const WAITLIST_URL =
-  "https://us19.list-manage.com/survey?u=7d61a70102ab811e6282bee60&id=089628c6aa&attribution=false";
-
-const ERROR_MESSAGES: Record<string, string> = {
-  [SignInRefusal.NoAccount]:
-    "There is no Mapped account for this email address. Mapped is invite only at the moment.",
-  [SignInRefusal.InvitationInvalid]:
-    "This invitation has expired or has already been used. Ask the person who invited you to send a new one.",
-  [SignInRefusal.InvitationEmailMismatch]:
-    "This invitation was sent to a different email address. Sign up with the address the invitation was sent to.",
-};
-const DEFAULT_ERROR_MESSAGE = "Something went wrong logging you in.";
 
 // Logging in happens on the WorkOS hosted page. This page only starts it, or
 // explains why a sign in was refused.

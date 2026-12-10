@@ -72,8 +72,8 @@ export default function UserSettingsForm() {
         )}
       </form.Field>
 
-      {/* Read only: WorkOS owns the email address, and changing it there
-          needs verifying. Superadmins can change it on request. */}
+      {/* Read only: WorkOS owns the email address. To change it, update it
+          in the WorkOS dashboard and in the Mapped database together. */}
       <FormFieldWrapper label="Email" id="email">
         <Input
           name="email"

@@ -70,3 +70,6 @@ export const formatNumber = (v: number): string => {
 };
 
 export const isEmail = (value: string) => z.email().safeParse(value).success;
+
+/** Email addresses are compared case-insensitively, ignoring spaces. */
+export const normaliseEmail = (email: string) => email.toLowerCase().trim();
