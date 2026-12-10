@@ -59,6 +59,13 @@ export const NOTES_COLUMN = `${ENRICHMENT_COLUMN_PREFIX}Notes`;
 
 export const GE_DATA_SOURCE_NAME = "2024 General Election Results";
 
+// WorkOS's password policy, which its API cannot report, so keep this in
+// step with Authentication settings in the WorkOS dashboard
+export const PASSWORD_REQUIREMENTS =
+  "At least 8 characters, and hard to guess: avoid common words, names and patterns, and don't include your email address. Passwords found in known data breaches are rejected. A few unrelated words together work well.";
+export const PASSWORD_REQUIREMENTS_NOT_MET =
+  "This password doesn't meet the requirements.";
+
 // Carries an invitation token through the WorkOS sign up, so the callback
 // route can accept the invitation once the user has an account
 export const INVITATION_COOKIE_NAME = "MappedInvitation";

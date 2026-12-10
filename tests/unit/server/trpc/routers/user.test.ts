@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from "uuid";
 import { afterAll, describe, expect, test, vi } from "vitest";
+import { PASSWORD_REQUIREMENTS_NOT_MET } from "@/constants";
 import { UserRole } from "@/models/User";
 import {
   deleteUser,
@@ -8,7 +9,10 @@ import {
   upsertUser,
 } from "@/server/repositories/User";
 import { userRouter } from "@/server/trpc/routers/user";
-import { addFakeWorkOSAccount } from "../../../../helpers/fakeWorkOS";
+import {
+  FAKE_WEAK_PASSWORD,
+  addFakeWorkOSAccount,
+} from "../../../../helpers/fakeWorkOS";
 
 // Hoisted above the imports, so the helper must be imported inside
 vi.mock(
@@ -178,6 +182,22 @@ describe("user.updatePassword", () => {
         newPasswordValidation: "a-much-longer-password",
       }),
     ).rejects.toThrow("Invalid credentials.");
+  });
+
+  test("explains a new password WorkOS rejects", async () => {
+    const user = await createUserWithPassword("correct-password");
+    const caller = makeCaller(user);
+
+    await expect(
+      caller.updatePassword({
+        currentPassword: "correct-password",
+        newPassword: FAKE_WEAK_PASSWORD,
+        newPasswordValidation: FAKE_WEAK_PASSWORD,
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: PASSWORD_REQUIREMENTS_NOT_MET,
+    });
   });
 
   test("still enforces the rules on the new password", async () => {

@@ -127,3 +127,10 @@ export async function findOrCreateWorkOSUser({
   });
   return { workosUserId: created.id, created: true };
 }
+
+/** Whether WorkOS rejected a new password for breaking its password policy. */
+export const isPasswordStrengthError = (error: unknown): boolean =>
+  error !== null &&
+  typeof error === "object" &&
+  "code" in error &&
+  error.code === "password_strength_error";
