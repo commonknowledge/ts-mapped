@@ -2,19 +2,16 @@ import { jwtVerify } from "jose";
 import { NoResultError } from "kysely";
 import { getJwtSecret } from "@/auth/jwtSecret";
 import {
-  findAndUseInvitation,
+  acceptInvitation as acceptInvitationForUser,
   findInvitationById,
-  updateInvitation,
 } from "@/server/repositories/Invitation";
-import { upsertOrganisationUser } from "@/server/repositories/OrganisationUser";
 import {
   findUserByEmail,
   findUserByWorkosUserId,
   setUserWorkosUserId,
-  updateUserTrialEndsAt,
-  upsertUser,
 } from "@/server/repositories/User";
 import logger from "@/server/services/logger";
+import { normaliseEmail } from "@/utils/text";
 import { SignInRefusal } from "@/models/SignIn";
 import type { User } from "@/models/User";
 
@@ -113,36 +110,17 @@ async function acceptInvitation({
   }
 
   try {
-    // Marks the invitation used, so a repeated request cannot use it again
-    await findAndUseInvitation(invitation.id);
+    // Marks the invitation used in the same transaction, so a repeated
+    // request cannot use it again, and a failure leaves it unused
+    return await acceptInvitationForUser({
+      invitationId: invitation.id,
+      existingUserId: user?.id ?? null,
+      workosUserId: workosUser.id,
+    });
   } catch (error) {
     if (error instanceof NoResultError) {
       throw new SignInRefusedError(SignInRefusal.InvitationInvalid);
     }
     throw error;
   }
-
-  let invitedUser =
-    user ??
-    (await upsertUser({
-      email: invitation.email,
-      name: invitation.name,
-      workosUserId: workosUser.id,
-    }));
-
-  if (invitation.trialDays && !invitedUser.trialEndsAt) {
-    const trialEndsAt = new Date(
-      Date.now() + invitation.trialDays * 24 * 60 * 60 * 1000,
-    );
-    invitedUser = await updateUserTrialEndsAt(invitedUser.id, trialEndsAt);
-  }
-
-  await upsertOrganisationUser({
-    organisationId: invitation.organisationId,
-    userId: invitedUser.id,
-  });
-  await updateInvitation(invitation.id, { userId: invitedUser.id });
-  return invitedUser;
 }
-
-const normaliseEmail = (email: string) => email.toLowerCase().trim();

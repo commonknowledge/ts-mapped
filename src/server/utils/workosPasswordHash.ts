@@ -1,8 +1,9 @@
-// Parameters of the legacy `hashPassword`: Node's scrypt defaults, 64 byte key
-const SCRYPT_COST = 16384;
-const SCRYPT_BLOCK_SIZE = 8;
-const SCRYPT_PARALLELIZATION = 1;
-const SCRYPT_KEY_LENGTH = 64;
+import {
+  SCRYPT_BLOCK_SIZE,
+  SCRYPT_COST,
+  SCRYPT_KEY_LENGTH,
+  SCRYPT_PARALLELIZATION,
+} from "@/constants";
 
 const toUnpaddedBase64 = (bytes: Buffer) =>
   bytes.toString("base64").replace(/=+$/, "");

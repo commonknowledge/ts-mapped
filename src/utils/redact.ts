@@ -1,6 +1,4 @@
-// Keys whose values must never reach logs or error reports
-const SECRET_KEY_PATTERN = /password|token|secret/i;
-const REDACTED = "[redacted]";
+import { REDACTED, SECRET_KEY_PATTERN } from "@/constants";
 
 /**
  * Returns a copy of `value` with every property whose name looks secret

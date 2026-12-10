@@ -13,9 +13,9 @@ import {
 import { getWorkOSClient } from "@/server/services/workos";
 import {
   deleteWorkOSUser,
-  isPasswordStrengthError,
   verifyWorkOSPassword,
 } from "@/server/services/workosAuth";
+import { isPasswordStrengthError } from "@/server/utils/workosErrors";
 import { protectedProcedure, router, superadminProcedure } from "../index";
 
 export const userRouter = router({

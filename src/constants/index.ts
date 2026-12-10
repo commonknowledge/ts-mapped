@@ -66,6 +66,11 @@ export const PASSWORD_REQUIREMENTS =
 export const PASSWORD_REQUIREMENTS_NOT_MET =
   "This password doesn't meet the requirements.";
 
+// Successful REST API password checks are cached in Redis for this long,
+// so polling clients don't call WorkOS on every request
+export const REST_AUTH_CACHE_KEY_PREFIX = "rest_auth:";
+export const REST_AUTH_CACHE_LIFETIME_SECONDS = 5 * 60;
+
 // Carries an invitation token through the WorkOS sign up, so the callback
 // route can accept the invitation once the user has an account
 export const INVITATION_COOKIE_NAME = "MappedInvitation";
@@ -125,3 +130,14 @@ export const TRIAL_EXPIRED_MESSAGE = "Your trial has expired.";
 // once per interval (see errorLink in services/trpc/react.tsx)
 export const ACCESS_GATE_RELOAD_KEY = "mapped_access_gate_reload";
 export const ACCESS_GATE_RELOAD_INTERVAL_MS = 60_000;
+
+// Keys whose values must never reach logs or error reports
+export const SECRET_KEY_PATTERN = /password|token|secret/i;
+export const REDACTED = "[redacted]";
+
+// Parameters of the password hashing used before WorkOS (Node's scrypt
+// defaults, 64 byte key), for importing the old hashes into WorkOS
+export const SCRYPT_COST = 16384;
+export const SCRYPT_BLOCK_SIZE = 8;
+export const SCRYPT_PARALLELIZATION = 1;
+export const SCRYPT_KEY_LENGTH = 64;
