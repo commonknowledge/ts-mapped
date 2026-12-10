@@ -4,6 +4,7 @@ import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import logger from "@/server/services/logger";
 import { createContext } from "@/server/trpc";
 import { appRouter } from "@/server/trpc/router";
+import { redactSecrets } from "@/utils/redact";
 
 const ACCEPTED_ERROR_CODES: (TRPCError["code"] | string)[] = [];
 
@@ -43,11 +44,19 @@ function handler(req: Request) {
         scope.setTag("error.name", error.name);
 
         Sentry.captureException(error, {
-          extra: { input, ctx, error },
+          extra: {
+            input: redactSecrets(input),
+            ctx: redactSecrets(ctx),
+            error,
+          },
         });
       });
 
-      logger.error(`tRPC Error on '${path}'`, { error, type, input });
+      logger.error(`tRPC Error on '${path}'`, {
+        error,
+        type,
+        input: redactSecrets(input),
+      });
     },
   });
 }

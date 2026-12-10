@@ -19,7 +19,6 @@ describe("dataSource router tests", () => {
   const createTestUser = async (emailPrefix: string) => {
     const user = await upsertUser({
       email: `${emailPrefix}-${uuidv4()}@example.com`,
-      password: "test-password-123",
       name: "Test User",
       avatarUrl: null,
     });

@@ -397,7 +397,6 @@ describe("share grant access control", () => {
   test("area.search still works for authenticated users", async () => {
     const user = await upsertUser({
       email: `test-${uuidv4()}@example.com`,
-      password: "test-password-123",
       name: "Test User",
       avatarUrl: null,
     });

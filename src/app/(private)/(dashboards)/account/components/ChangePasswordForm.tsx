@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import * as React from "react";
 import { toast } from "sonner";
 import FormFieldWrapper from "@/components/forms/FormFieldWrapper";
+import { PASSWORD_REQUIREMENTS } from "@/constants";
 import { useTRPC } from "@/services/trpc/react";
 import { Button } from "@/shadcn/ui/button";
 import { Input } from "@/shadcn/ui/input";
@@ -78,7 +79,7 @@ export default function ChangePasswordForm({
           <FormFieldWrapper
             label="New password"
             id={field.name}
-            hint="At least 8 characters"
+            hint={PASSWORD_REQUIREMENTS}
             error={fieldErrors?.[field.name]}
           >
             <Input

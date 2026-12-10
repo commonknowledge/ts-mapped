@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { v4 as uuidv4 } from "uuid";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/rest/data-sources/route";
 import {
   ColumnType,
@@ -13,6 +13,16 @@ import { upsertOrganisation } from "@/server/repositories/Organisation";
 import { upsertUser } from "@/server/repositories/User";
 import { db } from "@/server/services/database";
 import { createCsvFileKey } from "@/server/services/minio";
+import {
+  FAKE_UNAVAILABLE_EMAIL,
+  addFakeWorkOSAccount,
+} from "../helpers/fakeWorkOS";
+
+// Hoisted above the imports, so the helper must be imported inside
+vi.mock(
+  "@/server/services/workos",
+  async () => (await import("../helpers/fakeWorkOS")).fakeWorkOSModule,
+);
 
 describe("Data sources REST API", () => {
   const testPassword = "testPassword123";
@@ -27,18 +37,20 @@ describe("Data sources REST API", () => {
   let dataSourceThree: Awaited<ReturnType<typeof createDataSource>>;
 
   beforeAll(async () => {
-    testUser = await upsertUser({
-      email: `test-data-sources-${uuidv4()}@example.com`,
-      password: testPassword,
-      name: "Test User",
-      avatarUrl: null,
-    });
-    testUserWithColonPassword = await upsertUser({
-      email: `test-data-sources-colon-${uuidv4()}@example.com`,
-      password: colonPassword,
-      name: "Test User Colon Password",
-      avatarUrl: null,
-    });
+    testUser = await upsertUser(
+      withFakeWorkOSAccount({
+        email: `test-data-sources-${uuidv4()}@example.com`,
+        password: testPassword,
+        name: "Test User",
+      }),
+    );
+    testUserWithColonPassword = await upsertUser(
+      withFakeWorkOSAccount({
+        email: `test-data-sources-colon-${uuidv4()}@example.com`,
+        password: colonPassword,
+        name: "Test User Colon Password",
+      }),
+    );
 
     organisationOne = await upsertOrganisation({
       name: `Test Organisation One ${uuidv4()}`,
@@ -182,6 +194,16 @@ describe("Data sources REST API", () => {
     expect(response.status).toBe(200);
   });
 
+  it("should return 503 when WorkOS cannot check the password", async () => {
+    const response = await GET(
+      createNextRequest({
+        url: endpointUrl(),
+        credentials: { email: FAKE_UNAVAILABLE_EMAIL, password: "anything" },
+      }),
+    );
+    expect(response.status).toBe(503);
+  });
+
   it("should authenticate when password contains colons", async () => {
     const response = await GET(
       createNextRequest({
@@ -233,3 +255,16 @@ const createNextRequest = ({
       : {},
   });
 };
+
+function withFakeWorkOSAccount({
+  email,
+  password,
+  name,
+}: {
+  email: string;
+  password: string;
+  name: string;
+}) {
+  const workosUserId = addFakeWorkOSAccount({ email, password });
+  return { email, name, workosUserId };
+}

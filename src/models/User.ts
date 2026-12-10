@@ -16,7 +16,8 @@ export const userSchema = z.object({
   email: z.email().trim().toLowerCase(),
   name: z.string().trim(),
   avatarUrl: z.url().trim().nullish(),
-  passwordHash: z.string(),
+  passwordHash: z.string().nullable(),
+  workosUserId: z.string().nullable(),
   role: z.enum(UserRole).nullish(),
   trialEndsAt: z.date().nullish(),
 });

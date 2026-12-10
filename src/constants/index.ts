@@ -59,7 +59,20 @@ export const NOTES_COLUMN = `${ENRICHMENT_COLUMN_PREFIX}Notes`;
 
 export const GE_DATA_SOURCE_NAME = "2024 General Election Results";
 
-export const JWT_LIFETIME_SECONDS = 24 * 60 * 60;
+// WorkOS's password policy, which its API cannot report, so keep this in
+// step with Authentication settings in the WorkOS dashboard
+export const PASSWORD_REQUIREMENTS =
+  "At least 8 characters, and hard to guess: avoid common words, names and patterns, and don't include your email address. Passwords found in known data breaches are rejected. A few unrelated words together work well.";
+export const PASSWORD_REQUIREMENTS_NOT_MET =
+  "This password doesn't meet the requirements.";
+
+// Carries an invitation token through the WorkOS sign up, so the callback
+// route can accept the invitation once the user has an account
+export const INVITATION_COOKIE_NAME = "MappedInvitation";
+export const INVITATION_COOKIE_LIFETIME_SECONDS = 60 * 60;
+
+// Query parameter for the reason a sign in was refused, on the login page
+export const LOGIN_ERROR_PARAM = "error";
 
 // Lifetime of both a magic link (to a moderated public map or a shared
 // map) and the access grant it mints (see PublicMapAccessGrant and
@@ -112,3 +125,14 @@ export const TRIAL_EXPIRED_MESSAGE = "Your trial has expired.";
 // once per interval (see errorLink in services/trpc/react.tsx)
 export const ACCESS_GATE_RELOAD_KEY = "mapped_access_gate_reload";
 export const ACCESS_GATE_RELOAD_INTERVAL_MS = 60_000;
+
+// Keys whose values must never reach logs or error reports
+export const SECRET_KEY_PATTERN = /password|token|secret/i;
+export const REDACTED = "[redacted]";
+
+// Parameters of the password hashing used before WorkOS (Node's scrypt
+// defaults, 64 byte key), for importing the old hashes into WorkOS
+export const SCRYPT_COST = 16384;
+export const SCRYPT_BLOCK_SIZE = 8;
+export const SCRYPT_PARALLELIZATION = 1;
+export const SCRYPT_KEY_LENGTH = 64;

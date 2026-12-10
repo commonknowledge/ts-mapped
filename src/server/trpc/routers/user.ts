@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import z from "zod";
+import { PASSWORD_REQUIREMENTS_NOT_MET } from "@/constants";
 import { UserRole, passwordSchema, userSchema } from "@/models/User";
 import {
   clearUserTrial,
@@ -9,7 +10,12 @@ import {
   updateUser,
   updateUserRole,
 } from "@/server/repositories/User";
-import { verifyPassword } from "@/server/utils/auth";
+import { getWorkOSClient } from "@/server/services/workos";
+import {
+  deleteWorkOSUser,
+  verifyWorkOSPassword,
+} from "@/server/services/workosAuth";
+import { isPasswordStrengthError } from "@/server/utils/workosErrors";
 import { protectedProcedure, router, superadminProcedure } from "../index";
 
 export const userRouter = router({
@@ -33,6 +39,9 @@ export const userRouter = router({
         throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
       }
       await deleteUser(input.userId);
+      if (user.workosUserId) {
+        await deleteWorkOSUser(user.workosUserId);
+      }
     }),
   updateRole: superadminProcedure
     .input(
@@ -45,9 +54,7 @@ export const userRouter = router({
       return updateUserRole(input.userId, input.role);
     }),
   update: protectedProcedure
-    .input(
-      userSchema.pick({ email: true, name: true, avatarUrl: true }).partial(),
-    )
+    .input(userSchema.pick({ name: true, avatarUrl: true }).partial())
     .mutation(async ({ input, ctx }) => {
       const user = await updateUser(ctx.user.id, input);
       return user;
@@ -57,7 +64,9 @@ export const userRouter = router({
     .input(
       z
         .object({
-          currentPassword: passwordSchema,
+          // Only the new password must meet the rules: older passwords may
+          // not, and WorkOS decides whether this one is correct
+          currentPassword: z.string().min(1, "Enter your current password"),
           newPassword: passwordSchema,
           newPasswordValidation: passwordSchema,
         })
@@ -67,19 +76,31 @@ export const userRouter = router({
         }),
     )
     .mutation(async ({ input, ctx }) => {
-      const passwordValid = await verifyPassword(
-        input.currentPassword,
-        ctx.user.passwordHash,
-      );
-      if (!passwordValid) {
+      const workosUserId = await verifyWorkOSPassword({
+        email: ctx.user.email,
+        password: input.currentPassword,
+      });
+      const isCurrentUser =
+        workosUserId !== null && workosUserId === ctx.user.workosUserId;
+      if (!isCurrentUser) {
         throw new TRPCError({
           code: "FORBIDDEN",
           message: "Invalid credentials.",
         });
       }
-      const user = await updateUser(ctx.user.id, {
-        newPassword: input.newPassword,
-      });
-      return user;
+      try {
+        await getWorkOSClient().userManagement.updateUser({
+          userId: workosUserId,
+          password: input.newPassword,
+        });
+      } catch (error) {
+        if (isPasswordStrengthError(error)) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: PASSWORD_REQUIREMENTS_NOT_MET,
+          });
+        }
+        throw error;
+      }
     }),
 });
