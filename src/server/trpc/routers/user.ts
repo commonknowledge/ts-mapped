@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import z from "zod";
+import { PASSWORD_REQUIREMENTS_NOT_MET } from "@/constants";
 import { UserRole, passwordSchema, userSchema } from "@/models/User";
 import {
   clearUserTrial,
@@ -12,6 +13,7 @@ import {
 import { getWorkOSClient } from "@/server/services/workos";
 import {
   deleteWorkOSUser,
+  isPasswordStrengthError,
   verifyWorkOSPassword,
 } from "@/server/services/workosAuth";
 import { protectedProcedure, router, superadminProcedure } from "../index";
@@ -86,9 +88,19 @@ export const userRouter = router({
           message: "Invalid credentials.",
         });
       }
-      await getWorkOSClient().userManagement.updateUser({
-        userId: workosUserId,
-        password: input.newPassword,
-      });
+      try {
+        await getWorkOSClient().userManagement.updateUser({
+          userId: workosUserId,
+          password: input.newPassword,
+        });
+      } catch (error) {
+        if (isPasswordStrengthError(error)) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: PASSWORD_REQUIREMENTS_NOT_MET,
+          });
+        }
+        throw error;
+      }
     }),
 });
