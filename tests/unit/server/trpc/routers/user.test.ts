@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import { afterAll, describe, expect, test } from "vitest";
+import { afterAll, describe, expect, test, vi } from "vitest";
 import { UserRole } from "@/models/User";
 import {
   deleteUser,
@@ -8,6 +8,13 @@ import {
   upsertUser,
 } from "@/server/repositories/User";
 import { userRouter } from "@/server/trpc/routers/user";
+import { addFakeWorkOSAccount } from "../../../../helpers/fakeWorkOS";
+
+// Hoisted above the imports, so the helper must be imported inside
+vi.mock(
+  "@/server/services/workos",
+  async () => (await import("../../../../helpers/fakeWorkOS")).fakeWorkOSModule,
+);
 
 const userIds: string[] = [];
 
@@ -123,6 +130,67 @@ describe("user.list", () => {
     await expect(caller.list()).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
+  });
+});
+
+describe("user.updatePassword", () => {
+  const createUserWithPassword = async (password: string) => {
+    const email = `test-${uuidv4()}@example.com`;
+    const workosUserId = addFakeWorkOSAccount({ email, password });
+    const user = await upsertUser({ email, name: "Test User", workosUserId });
+    userIds.push(user.id);
+    return user;
+  };
+
+  test("accepts a current password shorter than the rules allow", async () => {
+    const user = await createUserWithPassword("1234");
+    const caller = makeCaller(user);
+
+    await caller.updatePassword({
+      currentPassword: "1234",
+      newPassword: "a-much-longer-password",
+      newPasswordValidation: "a-much-longer-password",
+    });
+
+    // The new password now works, and the old one does not
+    await expect(
+      caller.updatePassword({
+        currentPassword: "1234",
+        newPassword: "another-long-password",
+        newPasswordValidation: "another-long-password",
+      }),
+    ).rejects.toThrow("Invalid credentials.");
+    await caller.updatePassword({
+      currentPassword: "a-much-longer-password",
+      newPassword: "another-long-password",
+      newPasswordValidation: "another-long-password",
+    });
+  });
+
+  test("rejects a wrong current password", async () => {
+    const user = await createUserWithPassword("correct-password");
+    const caller = makeCaller(user);
+
+    await expect(
+      caller.updatePassword({
+        currentPassword: "wrong-password",
+        newPassword: "a-much-longer-password",
+        newPasswordValidation: "a-much-longer-password",
+      }),
+    ).rejects.toThrow("Invalid credentials.");
+  });
+
+  test("still enforces the rules on the new password", async () => {
+    const user = await createUserWithPassword("correct-password");
+    const caller = makeCaller(user);
+
+    await expect(
+      caller.updatePassword({
+        currentPassword: "correct-password",
+        newPassword: "short",
+        newPasswordValidation: "short",
+      }),
+    ).rejects.toThrow();
   });
 });
 
