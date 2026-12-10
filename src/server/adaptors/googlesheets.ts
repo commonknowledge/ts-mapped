@@ -1,12 +1,15 @@
 import {
   DATA_RECORDS_JOB_BATCH_SIZE,
   ENRICHMENT_COLUMN_PREFIX,
+  GOOGLE_SHEETS_MAX_BACKOFF_MILLIS,
+  GOOGLE_SHEETS_MAX_RETRIES,
 } from "@/constants";
 import { DataSourceType } from "@/models/DataSource";
 import { updateDataSource } from "@/server/repositories/DataSource";
 import logger from "@/server/services/logger";
 import { getPublicUrl } from "@/server/services/urls";
 import { batch } from "@/server/utils";
+import { sleep } from "@/utils/async";
 import { enqueue } from "../services/queue";
 import type { DataSourceAdaptor, WebhookToggleResult } from "./abstract";
 import type { ExternalRecordUpdate } from "@/models/DataRecord";
@@ -122,16 +125,36 @@ export class GoogleSheetsAdaptor implements DataSourceAdaptor {
     const start = Date.now();
     logger.debug(`Making Google Sheets request: ${url}`);
 
-    const token = await this.refreshAccessToken();
+    let response: Response;
+    let attempt = 0;
+    while (true) {
+      const token = await this.refreshAccessToken();
+      response = await fetch(url, {
+        ...options,
+        headers: {
+          ...options.headers,
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
 
-    const response = await fetch(url, {
-      ...options,
-      headers: {
-        ...options.headers,
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-    });
+      if (response.status !== 429 || attempt >= GOOGLE_SHEETS_MAX_RETRIES) {
+        break;
+      }
+
+      // Rate limited: wait, then retry
+      await response.body?.cancel();
+      const backoffMillis = Math.min(
+        2 ** attempt * 1000 + Math.random() * 1000,
+        GOOGLE_SHEETS_MAX_BACKOFF_MILLIS,
+      );
+      attempt++;
+      logger.warn(
+        `Google Sheets rate limit hit, retrying in ${Math.round(backoffMillis / 1000)}s (attempt ${attempt} of ${GOOGLE_SHEETS_MAX_RETRIES})`,
+        { dataSourceId: this.dataSourceId },
+      );
+      await sleep(backoffMillis);
+    }
 
     const end = Date.now();
 

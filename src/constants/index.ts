@@ -29,6 +29,12 @@ export const DATA_SOURCE_JOB_BATCH_SIZE = 100;
 // importDataRecords / enrichDataRecords code (no pagination)
 export const DATA_RECORDS_JOB_BATCH_SIZE = 100;
 
+// Google Sheets allows 60 reads per minute per user. When a request is
+// rate limited, retry after 1, 2, 4, 8, 16 then 32 seconds (Google's
+// recommended exponential backoff), which spans a full quota window
+export const GOOGLE_SHEETS_MAX_RETRIES = 6;
+export const GOOGLE_SHEETS_MAX_BACKOFF_MILLIS = 32000;
+
 export const DEFAULT_AUTH_REDIRECT = "/maps";
 
 export const DEFAULT_TRIAL_PERIOD_DAYS = 30;
