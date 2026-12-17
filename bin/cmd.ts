@@ -12,6 +12,7 @@ import regeocode from "@/server/commands/regeocode";
 import removeDevWebhooks from "@/server/commands/removeDevWebhooks";
 import rewriteStoredFileUrls from "@/server/commands/rewriteStoredFileUrls";
 import seedLegacyCsvUploads from "@/server/commands/seedLegacyCsvUploads";
+import sendLoginChangeNotice from "@/server/commands/sendLoginChangeNotice";
 import Invite from "@/server/emails/Invite";
 import enrichDataSource from "@/server/jobs/enrichDataSource";
 import importDataSource from "@/server/jobs/importDataSource";
@@ -165,6 +166,20 @@ program
     } catch (error) {
       logger.error("Could not create user", { error });
     }
+  });
+
+program
+  .command("sendLoginChangeNotice")
+  .option("--dry-run", "List who would be emailed without sending anything")
+  .option("--email <email>", "Only email the user with this email")
+  .description(
+    "Email every user about the move to WorkOS and the privacy policy changes",
+  )
+  .action(async (options) => {
+    await sendLoginChangeNotice({
+      dryRun: Boolean(options.dryRun),
+      email: options.email,
+    });
   });
 
 program
