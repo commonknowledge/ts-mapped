@@ -39,6 +39,13 @@ export const DEFAULT_AUTH_REDIRECT = "/maps";
 
 export const DEFAULT_TRIAL_PERIOD_DAYS = 30;
 
+// Shown on the privacy policy page and in the email that announces it
+export const PRIVACY_POLICY_EFFECTIVE_DATE = "21 December 2026";
+
+export const LOGIN_CHANGE_NOTICE_SUBJECT =
+  "Changes to logging in to Mapped, and to our privacy policy";
+export const LOGIN_CHANGE_NOTICE_SEND_INTERVAL_MS = 500;
+
 export const DEFAULT_ZOOM = 5;
 
 export const DEFAULT_CUSTOM_COLOR = "#3b82f6";

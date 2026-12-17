@@ -1,11 +1,12 @@
 import Prose from "@/components/Prose";
+import { PRIVACY_POLICY_EFFECTIVE_DATE } from "@/constants";
 import type { Metadata } from "next";
 
 export default function PrivacyPage() {
   return (
     <Prose className="mx-auto">
       <h1>Privacy Policy</h1>
-      <p>Effective date: 17 December 2026</p>
+      <p>Effective date: {PRIVACY_POLICY_EFFECTIVE_DATE}</p>
       <h2>1. Introduction</h2>
       <p>
         Welcome to Mapped! Mapped is developed and maintained by Common
@@ -444,16 +445,17 @@ export default function PrivacyPage() {
         for any other purpose.
       </p>
       <p>
-        <strong>12.1. WorkOS.</strong> Signing in to Mapped is handled by
-        WorkOS, provided by WorkOS, Inc. in the United States. When you sign in,
-        you enter your email address and password on a page hosted by WorkOS.
-        WorkOS stores your name, email address and password, and keeps a record
-        of your sign ins, including your IP address and browser. Passwords are
-        stored as secure hashes, never as plain text, and Common Knowledge
-        cannot see them. WorkOS also sends the emails for verifying your email
-        address and resetting your password. When you delete your Mapped
-        account, we delete your WorkOS account too. More information is
-        available here: https://workos.com/legal/privacy
+        <strong>12.1. WorkOS.</strong> From {PRIVACY_POLICY_EFFECTIVE_DATE},
+        signing in to Mapped is handled by WorkOS, provided by WorkOS, Inc. in
+        the United States. When you sign in, you enter your email address and
+        password on a page hosted by WorkOS. WorkOS stores your name, email
+        address and password, and keeps a record of your sign ins, including
+        your IP address and browser. Passwords are stored as secure hashes,
+        never as plain text, and Common Knowledge cannot see them. WorkOS also
+        sends the emails for verifying your email address and resetting your
+        password. When you delete your Mapped account, we delete your WorkOS
+        account too. More information is available here:
+        https://workos.com/legal/privacy
       </p>
       <h2>13. Analytics</h2>
       <p>
