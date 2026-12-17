@@ -4,8 +4,8 @@ import { MAX_FILE_SIZE } from "@/constants";
 import { findOrganisationForUser } from "@/server/repositories/Organisation";
 import logger from "@/server/services/logger";
 import { createCsvFileKey, uploadPrivateFile } from "@/server/services/minio";
-import type { CSVUploadResponseBody } from "@/types";
 import type { User } from "@/models/User";
+import type { CSVUploadResponseBody } from "@/types";
 import type { NextRequest } from "next/server";
 
 /**

@@ -1,6 +1,7 @@
 import { jwtVerify } from "jose";
 import { NoResultError } from "kysely";
 import { getJwtSecret } from "@/auth/jwtSecret";
+import { SignInRefusal } from "@/models/SignIn";
 import {
   acceptInvitation as acceptInvitationForUser,
   findInvitationById,
@@ -12,7 +13,6 @@ import {
 } from "@/server/repositories/User";
 import logger from "@/server/services/logger";
 import { normaliseEmail } from "@/utils/text";
-import { SignInRefusal } from "@/models/SignIn";
 import type { User } from "@/models/User";
 
 export class SignInRefusedError extends Error {

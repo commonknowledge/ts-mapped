@@ -34,8 +34,8 @@ import { getPubSub } from "@/server/services/pubsub";
 import { boss } from "@/server/services/queue";
 import { getClient as getRedisClient } from "@/server/services/redis";
 import { stopPublicTunnel } from "@/server/services/urls";
-import { findOrCreateWorkOSUser } from "@/server/services/workosAuth";
 import { runWorker } from "@/server/services/worker";
+import { findOrCreateWorkOSUser } from "@/server/services/workosAuth";
 
 const program = new Command();
 

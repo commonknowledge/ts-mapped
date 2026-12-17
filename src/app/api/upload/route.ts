@@ -7,8 +7,8 @@ import { MAX_FILE_SIZE } from "@/constants";
 import logger from "@/server/services/logger";
 import { isMinioConfigured, uploadFile } from "@/server/services/minio";
 import { getBaseDir } from "@/server/utils";
-import type { UploadResponseBody } from "@/types";
 import type { User } from "@/models/User";
+import type { UploadResponseBody } from "@/types";
 import type { NextRequest } from "next/server";
 
 /**
