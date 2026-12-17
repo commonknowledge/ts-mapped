@@ -9,6 +9,7 @@ import { InspectorPanelIcon } from "@/app/(private)/map/[id]/components/Inspecto
 import { useChoropleth } from "@/app/(private)/map/[id]/hooks/useChoropleth";
 import { useDataSourceColumns } from "@/app/(private)/map/[id]/hooks/useDataSourceColumn";
 import { useMapViews } from "@/app/(private)/map/[id]/hooks/useMapViews";
+import { useSeedInspectorConfig } from "@/app/(private)/map/[id]/hooks/useSeedInspectorConfig";
 import DataSourceIcon from "@/components/DataSourceIcon";
 import IconButtonWithTooltip from "@/components/IconButtonWithTooltip";
 import { DUMMY_COUNT_COLUMN, MAX_COLUMN_KEY, NULL_UUID } from "@/constants";
@@ -70,6 +71,7 @@ export default function Legend({
   onClearRequest?: () => void;
 }) {
   const { viewConfig, updateViewConfig } = useMapViews();
+  const seedInspectorConfig = useSeedInspectorConfig();
   const { boundariesPanelOpen, setBoundariesPanelOpen } = useChoropleth();
   const [, setEditColumnMetadata] = useEditColumnMetadata();
   const dataSource = useChoroplethDataSource();
@@ -190,6 +192,7 @@ export default function Legend({
           ? { areaSetGroupCode: defaultAreaSetGroupCode }
           : {}),
       });
+      void seedInspectorConfig(dataSourceId);
       setIsDataSourceModalOpen(false);
       return;
     }
@@ -205,6 +208,7 @@ export default function Legend({
             }
           : {}),
       });
+      void seedInspectorConfig(dataSourceId);
       setIsDataSourceModalOpen(false);
       return;
     }
@@ -767,6 +771,9 @@ export default function Legend({
                 areaSetGroupCode: value as AreaSetGroupCode,
                 areaDataSourceId: invalidDataSourceId || "",
               });
+              if (invalidDataSourceId) {
+                void seedInspectorConfig(invalidDataSourceId);
+              }
               setInvalidDataSourceId(null);
             }}
           >

@@ -16,14 +16,13 @@ import { LayerType } from "@/types";
 import Legend from "../../Legend/Legend";
 import LayerControlWrapper from "../LayerControlWrapper";
 import LayerHeader from "../LayerHeader";
-import { useBoundariesControl } from "./useBoundariesControl";
 
 export default function BoundariesControl() {
   const [expanded, setExpanded] = useState(true);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
-  const { hasDataSource } = useBoundariesControl();
   const { setBoundariesPanelOpen } = useChoropleth();
-  const { updateViewConfig } = useMapViews();
+  const { viewConfig, updateViewConfig } = useMapViews();
+  const hasDataSource = Boolean(viewConfig.areaDataSourceId);
 
   const handleClear = () => {
     updateViewConfig({
