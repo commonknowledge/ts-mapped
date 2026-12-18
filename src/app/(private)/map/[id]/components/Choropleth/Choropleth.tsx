@@ -47,6 +47,12 @@ export default function Choropleth() {
           source={choroplethTopLayerId}
           type="circle"
         />
+        {/* Focus area mask goes just below this; area outlines go above it */}
+        <Layer
+          id={`${choroplethTopLayerId}-mask`}
+          source={choroplethTopLayerId}
+          type="circle"
+        />
       </Source>
       {viewConfig.areaSetGroupCode && (
         <Source

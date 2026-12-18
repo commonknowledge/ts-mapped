@@ -1,6 +1,7 @@
 import { Palette, X } from "lucide-react";
 import { useChoropleth } from "@/app/(private)/map/[id]/hooks/useChoropleth";
 import { useMapViews } from "@/app/(private)/map/[id]/hooks/useMapViews";
+import OpacityControl from "@/components/OpacityControl";
 import { DEFAULT_CUSTOM_COLOR, DUMMY_COUNT_COLUMN } from "@/constants";
 import { useChoroplethDataSource } from "@/hooks/useDataSources";
 import { useEditColumnMetadata } from "@/hooks/useEditColumnMetadata";
@@ -30,44 +31,6 @@ import SteppedColorEditor from "./SteppedColorEditor";
 
 const SELECT_TO_BUTTON_CLASSES =
   "bg-background hover:bg-accent hover:text-accent-foreground hover:border-border font-medium cursor-pointer";
-
-function OpacityControl({
-  value,
-  onChange,
-}: {
-  value: number;
-  onChange: (v: number) => void;
-}) {
-  const clampValue = (v: number) =>
-    isNaN(v) ? 80 : Math.max(0, Math.min(v, 100));
-  return (
-    <div className="flex items-center gap-3">
-      <div className="flex-1 relative">
-        <input
-          type="range"
-          id="choropleth-opacity"
-          min="0"
-          max="100"
-          step="1"
-          value={value}
-          onChange={(e) => onChange(clampValue(Number(e.target.value)))}
-          className="w-full h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-neutral-500 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-sm [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-neutral-500 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow-sm [&::-moz-range-thumb]:appearance-none"
-          style={{
-            background: `linear-gradient(to right, #737373 0%, #737373 ${value}%, #e5e7eb ${value}%, #e5e7eb 100%)`,
-          }}
-        />
-      </div>
-      <Input
-        type="number"
-        min="0"
-        max="100"
-        value={value}
-        onChange={(e) => onChange(clampValue(Number(e.target.value)))}
-        className="w-16"
-      />
-    </div>
-  );
-}
 
 function SetCategoryColorsButton() {
   const { viewConfig } = useMapViews();
@@ -436,6 +399,7 @@ export default function VisualisationPanel({
                   Opacity (%)
                 </Label>
                 <OpacityControl
+                  id="choropleth-opacity"
                   value={viewConfig.choroplethOpacityPct ?? 80}
                   onChange={(v) =>
                     updateViewConfig({ choroplethOpacityPct: v })

@@ -50,6 +50,16 @@ export const DEFAULT_ZOOM = 5;
 
 export const DEFAULT_CUSTOM_COLOR = "#3b82f6";
 
+// Fill opacity for areas (turfs) when neither the area nor the map sets one
+export const DEFAULT_TURF_OPACITY_PCT = 30;
+
+// Colour a category is set to when greyed out in the colour mappings
+export const GREYED_OUT_COLOR = "#a3a3a3";
+
+// Fill drawn over everything outside the focused area
+export const FOCUS_MASK_COLOR = "#e5e5e5";
+export const FOCUS_MASK_OPACITY = 0.85;
+
 export const DEV_NEXT_PUBLIC_BASE_URL = "https://localhost:3000";
 
 // In dev, public map subdomains are served through the http proxy on 3001
