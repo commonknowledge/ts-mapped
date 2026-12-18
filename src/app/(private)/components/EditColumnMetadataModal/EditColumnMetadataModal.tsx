@@ -213,17 +213,8 @@ export default function EditColumnMetadataModal() {
           <div className="flex flex-col">
             <DialogHeader>
               <DialogTitle>
-                {editColumnMetadata.fields.description ? (
-                  <>
-                    Metadata for{" "}
-                    <span className="font-mono">{columnLabel}</span>
-                  </>
-                ) : (
-                  <>
-                    Display values for{" "}
-                    <span className="font-mono">{columnLabel}</span>
-                  </>
-                )}
+                {getModalTitle(editColumnMetadata.fields)}{" "}
+                <span className="font-mono">{columnLabel}</span>
               </DialogTitle>
               <DialogDescription>
                 {fieldsToDescription(editColumnMetadata.fields)}
@@ -273,6 +264,16 @@ export default function EditColumnMetadataModal() {
     </Dialog>
   );
 }
+
+const getModalTitle = (fields: EditColumnMetadataFields): string => {
+  if (fields.description) {
+    return "Metadata for";
+  }
+  if (fields.valueLabels) {
+    return "Display values for";
+  }
+  return "Category colours for";
+};
 
 const fieldsToDescription = (fields: EditColumnMetadataFields): string => {
   const labels: Record<keyof EditColumnMetadataFields, string> = {

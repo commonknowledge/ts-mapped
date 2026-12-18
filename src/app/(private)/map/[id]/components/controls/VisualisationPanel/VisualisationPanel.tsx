@@ -45,10 +45,7 @@ function SetCategoryColorsButton() {
           setEditColumnMetadata({
             dataSourceId: viewConfig.areaDataSourceId,
             column: viewConfig.areaDataColumn,
-            fields: {
-              valueLabels: true,
-              valueColors: true,
-            },
+            fields: { valueColors: true },
           });
         }
       }}
