@@ -1,13 +1,20 @@
 import { v4 as uuidv4 } from "uuid";
 import { afterAll, describe, expect, test } from "vitest";
-import { DataSourceRecordType, GeocodingType } from "@/models/DataSource";
+import {
+  ColumnType,
+  DataSourceRecordType,
+  GeocodingType,
+} from "@/models/DataSource";
 import { UserRole } from "@/models/User";
 import {
   createDataSource,
   deleteDataSource,
 } from "@/server/repositories/DataSource";
+import { findByMapViewId } from "@/server/repositories/InspectorDataSourceConfig";
 import { createMap, deleteMap, updateMap } from "@/server/repositories/Map";
+import { findMapViewsByMapId } from "@/server/repositories/MapView";
 import { upsertOrganisation } from "@/server/repositories/Organisation";
+import { upsertOrganisationUser } from "@/server/repositories/OrganisationUser";
 import {
   deleteUser,
   findUserById,
@@ -110,6 +117,57 @@ describe("map.listAll", () => {
     const result = await caller.listAll();
     expect(Array.isArray(result.maps)).toBe(true);
     expect(typeof result.dataSourceNames).toBe("object");
+  });
+});
+
+describe("map.createFromDataSource", () => {
+  test("adds the choropleth data source to the new view's inspector", async () => {
+    const user = await createTestUser();
+    const caller = makeCaller(user);
+
+    const org = await upsertOrganisation({
+      name: `CreateFromDataSource Org ${uuidv4()}`,
+    });
+    await upsertOrganisationUser({ organisationId: org.id, userId: user.id });
+    const ds = await createDataSource({
+      name: `Area DS ${uuidv4()}`,
+      organisationId: org.id,
+      autoEnrich: false,
+      autoImport: false,
+      config: await storeTestCsv({
+        fixture: "stats.csv",
+        organisationId: org.id,
+      }),
+      columnDefs: [
+        { name: "Code", type: ColumnType.String },
+        { name: "Count", type: ColumnType.Number },
+      ],
+      columnMetadata: [],
+      columnRoles: { nameColumns: ["Code"] },
+      enrichments: [],
+      geocodingConfig: { type: GeocodingType.None },
+      public: false,
+      recordType: DataSourceRecordType.Data,
+    });
+    dataSourceIds.push(ds.id);
+
+    const map = await caller.createFromDataSource({
+      organisationId: org.id,
+      dataSourceId: ds.id,
+    });
+    mapIds.push(map.id);
+
+    const views = await findMapViewsByMapId(map.id);
+    expect(views).toHaveLength(1);
+    expect(views[0].config.areaDataSourceId).toBe(ds.id);
+
+    const inspectorConfigs = await findByMapViewId(views[0].id);
+    expect(inspectorConfigs).toHaveLength(1);
+    expect(inspectorConfigs[0].dataSourceId).toBe(ds.id);
+    expect(inspectorConfigs[0].items.map((item) => item.type)).toEqual([
+      "column",
+      "column",
+    ]);
   });
 });
 
