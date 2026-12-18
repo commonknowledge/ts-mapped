@@ -11,7 +11,9 @@ import importDataSource from "@/server/jobs/importDataSource";
 import {
   createDataSource,
   findCSVDataSourceByFileKeyAndOrg,
+  findDataSourceById,
 } from "@/server/repositories/DataSource";
+import { replaceAllForMapView } from "@/server/repositories/InspectorDataSourceConfig";
 import {
   createMap,
   findMapsByOrganisationId,
@@ -22,6 +24,7 @@ import {
   upsertMapView,
 } from "@/server/repositories/MapView";
 import { upsertOrganisation } from "@/server/repositories/Organisation";
+import { buildDefaultInspectorConfig } from "@/utils/inspectorConfig";
 import { countDataRecordsForDataSource } from "../repositories/DataRecord";
 import type { DataSource } from "@/models/DataSource";
 import type { Map } from "@/models/Map";
@@ -81,7 +84,7 @@ const ensureOrganisationMap = async (orgId: string): Promise<Map> => {
     return map;
   }
 
-  await upsertMapView({
+  const exampleView = await upsertMapView({
     name: "Example View",
     config: {
       areaDataColumn: "Lab",
@@ -100,6 +103,23 @@ const ensureOrganisationMap = async (orgId: string): Promise<Map> => {
     mapId: map.id,
     position: 0,
     dataSourceViews: [],
+  });
+
+  // Show the choropleth data source in the inspector too. Re-read it, as
+  // the import above may have only just filled in its column definitions.
+  const electionResultsWithColumns =
+    (await findDataSourceById(electionResultsDataSource.id)) ??
+    electionResultsDataSource;
+  await replaceAllForMapView({
+    mapViewId: exampleView.id,
+    configs: [
+      buildDefaultInspectorConfig({
+        dataSourceId: electionResultsDataSource.id,
+        mapViewId: exampleView.id,
+        position: 0,
+        dataSource: electionResultsWithColumns,
+      }),
+    ],
   });
 
   return map;

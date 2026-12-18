@@ -10,6 +10,7 @@ import {
   findDataSourcesByIds,
 } from "@/server/repositories/DataSource";
 import { findFoldersByMapId } from "@/server/repositories/Folder";
+import { replaceAllForMapView } from "@/server/repositories/InspectorDataSourceConfig";
 import {
   createMap,
   deleteMap,
@@ -24,6 +25,7 @@ import {
 import { findPlacedMarkersByMapId } from "@/server/repositories/PlacedMarker";
 import { findTurfsByMapId } from "@/server/repositories/Turf";
 import { deleteFile } from "@/server/services/minio";
+import { buildDefaultInspectorConfig } from "@/utils/inspectorConfig";
 import {
   advocateProcedure,
   mapReadProcedure,
@@ -118,7 +120,7 @@ export const mapRouter = router({
           dataSource.defaultChoroplethConfig?.calculationType ??
           DEFAULT_CALCULATION_TYPE;
 
-        await upsertMapView({
+        const view = await upsertMapView({
           mapId: map.id,
           name: "Default View",
           dataSourceViews: [],
@@ -137,6 +139,20 @@ export const mapRouter = router({
             showMembers: true,
             showTurf: true,
           },
+        });
+
+        // Show the choropleth data source in the inspector too, so it
+        // doesn't have to be added in both places
+        await replaceAllForMapView({
+          mapViewId: view.id,
+          configs: [
+            buildDefaultInspectorConfig({
+              dataSourceId: dataSource.id,
+              mapViewId: view.id,
+              position: 0,
+              dataSource,
+            }),
+          ],
         });
       }
       return map;

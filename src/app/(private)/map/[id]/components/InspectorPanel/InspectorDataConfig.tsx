@@ -1,11 +1,11 @@
 import { useCallback } from "react";
 import { useDataSources } from "@/hooks/useDataSources";
+import { buildDefaultInspectorConfig } from "@/utils/inspectorConfig";
 import { useViewId } from "../../hooks/useMapViews";
 import { useUpdateInspectorConfig } from "../../hooks/useUpdateInspectorConfig";
 import { useViewInspectorConfig } from "../../hooks/useViewInspectorConfig";
 import DataSourceSelectButton from "../DataSourceSelectButton";
 import { InspectorConfigItem } from "./InspectorConfigItem";
-import { buildDefaultInspectorConfig } from "./utils";
 
 export default function InspectorDataConfig() {
   const viewId = useViewId();

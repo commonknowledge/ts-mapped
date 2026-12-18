@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { buildDefaultInspectorConfig } from "@/app/(private)/map/[id]/components/InspectorPanel/utils";
 import { useDataSources } from "@/hooks/useDataSources";
+import { buildDefaultInspectorConfig } from "@/utils/inspectorConfig";
 import { useViewId } from "./useMapViews";
 import { useUpdateInspectorConfig } from "./useUpdateInspectorConfig";
 import { useViewInspectorConfig } from "./useViewInspectorConfig";
