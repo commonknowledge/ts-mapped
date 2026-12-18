@@ -3,10 +3,18 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import * as turfLib from "@turf/turf";
-import { EyeIcon, EyeOffIcon, PencilIcon, TrashIcon } from "lucide-react";
+import {
+  EyeIcon,
+  EyeOffIcon,
+  FocusIcon,
+  PencilIcon,
+  TrashIcon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import DeleteConfirmationDialog from "@/components/DeleteConfirmationDialog";
+import OpacityControl from "@/components/OpacityControl";
+import { DEFAULT_TURF_OPACITY_PCT } from "@/constants";
 import { parseTurfPolygon } from "@/models/Turf";
 import { Button } from "@/shadcn/ui/button";
 import {
@@ -18,9 +26,11 @@ import {
 } from "@/shadcn/ui/context-menu";
 import { Input } from "@/shadcn/ui/input";
 import { LayerType } from "@/types";
+import { useDebouncedCallback } from "../../../hooks/useDebouncedCallback";
 import { useMapConfig } from "../../../hooks/useMapConfig";
 import { useShowControls } from "../../../hooks/useMapControls";
 import { useMapRef } from "../../../hooks/useMapCore";
+import { useMapViews } from "../../../hooks/useMapViews";
 import { useTurfMutations } from "../../../hooks/useTurfMutations";
 import { useTurfState } from "../../../hooks/useTurfState";
 import { CONTROL_PANEL_WIDTH, mapColors } from "../../../styles";
@@ -55,6 +65,7 @@ export default function SortableTurfItem({
   const [editText, setEditText] = useState(turf.label);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const { mapConfig } = useMapConfig();
+  const { viewConfig, updateViewConfig } = useMapViews();
 
   // Check if this turf is the one being dragged
   const isCurrentlyDragging = isDragging || activeId === `item-${turf.id}`;
@@ -71,6 +82,24 @@ export default function SortableTurfItem({
   const handleColorChange = (color: string) => {
     updateTurf({ ...turf, color });
   };
+
+  const savedOpacityPct =
+    turf.opacityPct ?? mapConfig.turfOpacityPct ?? DEFAULT_TURF_OPACITY_PCT;
+
+  // Each save sends the whole polygon, so the slider shows a draft value
+  // and saves once it stops moving
+  const [draftOpacityPct, setDraftOpacityPct] = useState<number | null>(null);
+  const saveOpacity = useDebouncedCallback((opacityPct: number) => {
+    updateTurf({ ...turf, opacityPct });
+    setDraftOpacityPct(null);
+  }, 300);
+  const handleOpacityChange = (opacityPct: number) => {
+    setDraftOpacityPct(opacityPct);
+    saveOpacity(opacityPct);
+  };
+
+  const hasCustomOpacity = typeof turf.opacityPct === "number";
+  const hasCustomStyle = Boolean(turf.color) || hasCustomOpacity;
 
   const handleFlyTo = (turf: Turf) => {
     const map = mapRef?.current;
@@ -95,6 +124,16 @@ export default function SortableTurfItem({
         duration: 1000,
       },
     );
+  };
+
+  const isFocused = viewConfig.focusTurfId === turf.id;
+  const toggleFocus = () => {
+    if (isFocused) {
+      updateViewConfig({ focusTurfId: undefined });
+      return;
+    }
+    updateViewConfig({ focusTurfId: turf.id });
+    handleFlyTo(turf);
   };
 
   const isVisible = getTurfVisibility(turf.id);
@@ -159,7 +198,16 @@ export default function SortableTurfItem({
                     }
                   }}
                 >
-                  {turf.label || `Area: ${turf.area?.toFixed(2)}m²`}
+                  <span className="truncate">
+                    {turf.label || `Area: ${turf.area?.toFixed(2)}m²`}
+                  </span>
+                  {isFocused && (
+                    <FocusIcon
+                      size={12}
+                      className="shrink-0 text-muted-foreground"
+                      aria-label="Focused area"
+                    />
+                  )}
                 </button>
               </ContextMenuTrigger>
               <ContextMenuContent>
@@ -181,6 +229,10 @@ export default function SortableTurfItem({
                       Show
                     </>
                   )}
+                </ContextMenuItem>
+                <ContextMenuItem onClick={toggleFocus}>
+                  <FocusIcon size={12} />
+                  {isFocused ? "Stop focusing" : "Focus on this area"}
                 </ContextMenuItem>
                 <ContextMenuSeparator />
                 <div className="px-2 py-1.5">
@@ -208,12 +260,22 @@ export default function SortableTurfItem({
                       placeholder={mapColors.areas.color}
                     />
                   </div>
-                  {turf.color && (
+                  <p className="text-xs font-medium text-muted-foreground mt-2 mb-1.5">
+                    Fill opacity (%)
+                  </p>
+                  <OpacityControl
+                    value={draftOpacityPct ?? savedOpacityPct}
+                    onChange={handleOpacityChange}
+                    inputClassName="h-6 text-xs"
+                  />
+                  {hasCustomStyle && (
                     <Button
                       variant="outline"
                       size="sm"
                       className="mt-2 w-full text-xs h-7"
-                      onClick={() => updateTurf({ ...turf, color: null })}
+                      onClick={() =>
+                        updateTurf({ ...turf, color: null, opacityPct: null })
+                      }
                     >
                       Reset to default
                     </Button>

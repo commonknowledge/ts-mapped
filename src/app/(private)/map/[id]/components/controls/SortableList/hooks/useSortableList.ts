@@ -144,6 +144,7 @@ function useSortableList({ folders }: DragHandlerDeps) {
           ...item,
           mapId,
           color: item.color ?? null,
+          opacityPct: item.opacityPct ?? null,
           folderId: item.folderId ?? null,
         };
         queryClient.setQueryData(trpc.map.byId.queryKey({ mapId }), (old) => {

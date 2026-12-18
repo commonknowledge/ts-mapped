@@ -204,6 +204,8 @@ export const mapViewConfigSchema = z.object({
   timelineFilter: z.object({ start: z.number(), end: z.number() }).optional(),
   // Categorical choropleth legend lists values descending when set
   legendSortDesc: z.boolean().optional(),
+  // Area (turf) to focus on: everything outside it is faded out
+  focusTurfId: z.string().optional(),
 });
 
 export type MapViewConfig = z.infer<typeof mapViewConfigSchema>;

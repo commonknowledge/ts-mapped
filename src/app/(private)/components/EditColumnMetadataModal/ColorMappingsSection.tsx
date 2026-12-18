@@ -7,6 +7,7 @@ import { useMapViews } from "@/app/(private)/map/[id]/hooks/useMapViews";
 import ColorMappingsEditor, {
   VALUE_ORDER_HINT,
 } from "@/components/ColorMappingsEditor";
+import { GREYED_OUT_COLOR } from "@/constants";
 import { sortColumnValues } from "@/utils/sortColumnValues";
 import type { ColumnMetadata } from "@/models/DataSource";
 
@@ -132,6 +133,18 @@ export default function ColorMappingsSection({
     [dataSourceId, columnName, viewConfig.colorMappings, updateViewConfig],
   );
 
+  const handleGreyOut = useCallback(
+    (value: string) => {
+      // Cancel a pending picker change so it can't overwrite the grey
+      if (debounceTimers.current[value]) {
+        clearTimeout(debounceTimers.current[value]);
+        debounceTimers.current[value] = null;
+      }
+      handleColorChange(value, GREYED_OUT_COLOR);
+    },
+    [handleColorChange],
+  );
+
   const handleResetAllColors = useCallback(() => {
     clearMapViewColors();
   }, [clearMapViewColors]);
@@ -254,6 +267,7 @@ export default function ColorMappingsSection({
           fallbackColors={existingMeta?.valueColors}
           onChange={handleColorChangeDebounced}
           onReset={handleResetColor}
+          onGreyOut={handleGreyOut}
           onResetAll={handleResetAllColors}
           onSaveAsDefaults={handleSaveAsDefaults}
           onUseSourceColors={

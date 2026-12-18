@@ -10,6 +10,7 @@ const turfColumns = [
   "turf.mapId",
   "turf.createdAt",
   "turf.color",
+  "turf.opacityPct",
   "turf.folderId",
   "turf.position",
 ] as const;

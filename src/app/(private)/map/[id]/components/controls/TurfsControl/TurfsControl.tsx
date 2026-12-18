@@ -12,6 +12,8 @@ import {
   useFoldersQuery,
 } from "@/app/(private)/map/[id]/hooks/useFolders";
 import IconButtonWithTooltip from "@/components/IconButtonWithTooltip";
+import OpacityControl from "@/components/OpacityControl";
+import { DEFAULT_TURF_OPACITY_PCT } from "@/constants";
 import { MapType } from "@/models/MapView";
 import { Button } from "@/shadcn/ui/button";
 import { Input } from "@/shadcn/ui/input";
@@ -41,6 +43,8 @@ export default function AreasControl() {
   const { insertFolder, isMutating: isFoldersMutating } = useFolderMutations();
   const { mapConfig, updateMapConfig } = useMapConfig();
   const isHex = viewConfig.mapType === MapType.Hex;
+  const hasCustomStyle =
+    Boolean(mapConfig.turfColor) || mapConfig.turfOpacityPct !== undefined;
 
   const turfFolders = useMemo(() => {
     return folders.filter((f) => f.type === "turf");
@@ -130,12 +134,26 @@ export default function AreasControl() {
                   placeholder={mapColors.areas.color}
                 />
               </div>
-              {mapConfig.turfColor && (
+              <p className="text-xs font-medium mt-3 mb-2">Fill opacity (%)</p>
+              <OpacityControl
+                id="area-opacity"
+                value={mapConfig.turfOpacityPct ?? DEFAULT_TURF_OPACITY_PCT}
+                onChange={(v) => updateMapConfig({ turfOpacityPct: v })}
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Set to 0 to show only the outline.
+              </p>
+              {hasCustomStyle && (
                 <Button
                   variant="outline"
                   size="sm"
                   className="mt-2 w-full text-xs"
-                  onClick={() => updateMapConfig({ turfColor: undefined })}
+                  onClick={() =>
+                    updateMapConfig({
+                      turfColor: undefined,
+                      turfOpacityPct: undefined,
+                    })
+                  }
                 >
                   Reset to default
                 </Button>

@@ -10,6 +10,8 @@ export const mapConfigSchema = z.object({
   placedMarkerColors: z.record(z.string(), hexColorSchema).optional(),
   folderColors: z.record(z.string(), hexColorSchema).optional(),
   turfColor: hexColorSchema.optional(),
+  // Area fill opacity 0-100, for areas without their own opacity
+  turfOpacityPct: z.number().int().min(0).max(100).optional(),
 });
 
 export type MapConfig = z.infer<typeof mapConfigSchema>;

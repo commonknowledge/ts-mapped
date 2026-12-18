@@ -111,6 +111,7 @@ export function useTurfMutations() {
               ...newTurf,
               mapId,
               color: newTurf.color,
+              opacityPct: newTurf.opacityPct ?? null,
               createdAt: new Date(),
               position: newTurf.position ?? 0,
               folderId: newTurf.folderId ?? null,
@@ -136,7 +137,13 @@ export function useTurfMutations() {
           turfs:
             old.turfs?.map((t) =>
               t.id === turf.id
-                ? { ...turf, color: turf.color, folderId: turf.folderId, mapId }
+                ? {
+                    ...turf,
+                    color: turf.color,
+                    opacityPct: turf.opacityPct ?? null,
+                    folderId: turf.folderId,
+                    mapId,
+                  }
                 : t,
             ) || [],
         };

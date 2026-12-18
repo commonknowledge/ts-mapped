@@ -326,12 +326,7 @@ export default function Legend({
                     <ColumnMetadataIcons
                       dataSourceId={dataSource?.id}
                       column={viewConfig.areaDataColumn}
-                      fields={{
-                        description: true,
-                        valueLabels: true,
-                        valueColors:
-                          colorScheme?.colorSchemeType === "categoric",
-                      }}
+                      fields={{ description: true, valueLabels: true }}
                       showSettings={false}
                     />
                     <IconButtonWithTooltip

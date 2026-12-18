@@ -9,8 +9,9 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CircleHelpIcon, GripVertical, X } from "lucide-react";
+import { CircleHelpIcon, EyeOffIcon, GripVertical, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { GREYED_OUT_COLOR } from "@/constants";
 import { ColorScheme } from "@/models/MapView";
 import { Button } from "@/shadcn/ui/button";
 import { Input } from "@/shadcn/ui/input";
@@ -50,6 +51,8 @@ interface ColorMappingsEditorProps {
   fallbackColors?: Record<string, string>;
   onChange: (value: string, color: string) => void;
   onReset: (value: string) => void;
+  /** If provided, each row gets a button that sets its colour to grey. */
+  onGreyOut?: (value: string) => void;
   onResetAll: () => void;
   /** If provided, shows a "Save as data source defaults" button when there are map-level overrides. */
   onSaveAsDefaults?: () => void;
@@ -74,6 +77,7 @@ export default function ColorMappingsEditor({
   fallbackColors,
   onChange,
   onReset,
+  onGreyOut,
   onResetAll,
   onSaveAsDefaults,
   onUseSourceColors,
@@ -147,6 +151,7 @@ export default function ColorMappingsEditor({
         hideColor={hideColors}
         onChange={onChange}
         onReset={onReset}
+        onGreyOut={onGreyOut}
       />
     );
   });
@@ -301,6 +306,7 @@ function ColorMappingRow({
   hideColor,
   onChange,
   onReset,
+  onGreyOut,
 }: {
   value: string;
   displayColor: string;
@@ -309,7 +315,11 @@ function ColorMappingRow({
   hideColor: boolean;
   onChange: (value: string, color: string) => void;
   onReset: (value: string) => void;
+  onGreyOut?: (value: string) => void;
 }) {
+  const isGreyedOut = displayColor.toLowerCase() === GREYED_OUT_COLOR;
+  const showGreyOut = Boolean(onGreyOut) && !hideColor && !isGreyedOut;
+
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({ id: value, disabled: !sortable });
 
@@ -347,6 +357,16 @@ function ColorMappingRow({
       <span className="font-mono text-xs text-muted-foreground truncate flex-1">
         {value || "(blank)"}
       </span>
+      {showGreyOut && (
+        <button
+          type="button"
+          onClick={() => onGreyOut?.(value)}
+          className="h-5 w-5 flex items-center justify-center rounded hover:bg-neutral-100 shrink-0"
+          title="Grey out"
+        >
+          <EyeOffIcon className="h-3 w-3" />
+        </button>
+      )}
       {hasExplicitColor && (
         <button
           type="button"

@@ -12,7 +12,7 @@ import { useMapBounds } from "@/app/(private)/map/[id]/hooks/useMapBounds";
 import { useMapConfig } from "@/app/(private)/map/[id]/hooks/useMapConfig";
 import { useMapViews } from "@/app/(private)/map/[id]/hooks/useMapViews";
 import { useDropPinCleanupEffect } from "@/app/(private)/map/[id]/hooks/usePlacedMarkers";
-import { DEFAULT_ZOOM } from "@/constants";
+import { DEFAULT_TURF_OPACITY_PCT, DEFAULT_ZOOM } from "@/constants";
 import { useIsMobileEffect } from "@/hooks/useIsMobile";
 import { MapType } from "@/models/MapView";
 import { parseTurfPolygon } from "@/models/Turf";
@@ -37,11 +37,12 @@ import { useMapHoverEffect } from "../hooks/useMapHover";
 import { useTurfMutations } from "../hooks/useTurfMutations";
 import { useTurfState, useWatchDrawModeEffect } from "../hooks/useTurfState";
 import { CONTROL_PANEL_WIDTH, mapColors } from "../styles";
-import { getMapStyle } from "../utils/map";
+import { getMapStyle, getTurfFillOpacity } from "../utils/map";
 import { isPublicMapLayout } from "../utils/mapRoute";
 import Choropleth from "./Choropleth/Choropleth";
 import { MAPBOX_SOURCE_IDS } from "./Choropleth/configs";
 import FilterMarkers from "./FilterMarkers";
+import FocusAreaMask from "./FocusAreaMask";
 import "./Map.css";
 import MarkerPopup from "./MarkerPopup";
 import Markers from "./Markers/Markers";
@@ -82,6 +83,7 @@ export default function Map({
   const { insertTurf, updateTurf, deleteTurf } = useTurfMutations();
 
   const turfColor = mapConfig.turfColor ?? mapColors.areas.color;
+  const turfOpacityPct = mapConfig.turfOpacityPct ?? DEFAULT_TURF_OPACITY_PCT;
 
   const markerLayers = useMemo(() => {
     const ids = getMarkerDataSourceIds(mapConfig);
@@ -95,8 +97,9 @@ export default function Map({
       .concat(["search-history-pins", "search-history-labels"]);
   }, [mapConfig]);
 
-  // Move draw (turf) layers to sit just after the choropleth-top-line position
-  // layer, keeping them above choropleth fills but below everything else.
+  // Move draw (turf) layers to sit just after the choropleth-top-mask position
+  // layer, keeping them above choropleth fills and the focus area mask but
+  // below everything else.
   const repositionDrawLayers = useCallback(() => {
     const map = mapRef?.current?.getMap();
     if (!map) {
@@ -105,9 +108,9 @@ export default function Map({
     const allLayerIds = map.getStyle()?.layers?.map((l) => l.id) ?? [];
     const drawLayerIds = allLayerIds.filter((id) => id.startsWith("gl-draw"));
 
-    // The Choropleth component always renders a choropleth-top-line position
+    // The Choropleth component always renders a choropleth-top-mask position
     // layer. If it's absent the style isn't ready yet, so skip.
-    const anchorIndex = allLayerIds.indexOf("choropleth-top-line");
+    const anchorIndex = allLayerIds.indexOf("choropleth-top-mask");
     if (anchorIndex === -1) return;
 
     // Find the first non-draw layer after the anchor — draw layers should
@@ -173,7 +176,7 @@ export default function Map({
     }
   }, [visibleTurfs, draw, viewConfig.showTurf, publicMapLayout]);
 
-  // Update draw layer colors when turfColor changes
+  // Update draw layer colours and opacity when the map's area style changes
   useEffect(() => {
     const map = mapRef?.current?.getMap();
     if (!map || !draw || !ready) return;
@@ -189,6 +192,11 @@ export default function Map({
             ["get", "user_color"],
             turfColor,
           ]);
+          map.setPaintProperty(
+            layer.id,
+            "fill-opacity",
+            getTurfFillOpacity(turfOpacityPct),
+          );
         } else if (layer.id.startsWith("gl-draw-polygon-stroke")) {
           map.setPaintProperty(layer.id, "line-color", [
             "coalesce",
@@ -204,7 +212,7 @@ export default function Map({
     } catch {
       // Ignore if layers don't exist yet
     }
-  }, [turfColor, mapRef, draw, ready]);
+  }, [turfColor, turfOpacityPct, mapRef, draw, ready]);
 
   // Save draw mode in context
   useEffect(() => {
@@ -402,7 +410,7 @@ export default function Map({
                       ["get", "user_color"],
                       turfColor,
                     ],
-                    "fill-opacity": 0.3,
+                    "fill-opacity": getTurfFillOpacity(turfOpacityPct),
                   },
                 },
                 {
@@ -488,6 +496,7 @@ export default function Map({
                       feature?.properties?.createdAt as string,
                     ),
                     color: feature?.properties?.color ?? null,
+                    opacityPct: feature?.properties?.opacityPct ?? null,
                     position: feature?.properties?.position ?? 0,
                     folderId: feature?.properties?.folderId,
                   });
@@ -571,6 +580,7 @@ export default function Map({
             {!publicMapLayout && (
               <>
                 <Choropleth />
+                <FocusAreaMask />
                 <SecondaryBoundaries />
                 <FilterMarkers />
               </>

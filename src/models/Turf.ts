@@ -35,6 +35,8 @@ export const turfSchema = z.object({
   mapId: z.string(),
   createdAt: z.date(),
   color: z.string().nullish(),
+  // Fill opacity 0-100; null uses the map's area opacity
+  opacityPct: z.number().int().min(0).max(100).nullish(),
   folderId: z.string().nullish(),
   position: z.number(),
 });
