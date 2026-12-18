@@ -1,6 +1,11 @@
+import {
+  applyResponseHeaders,
+  authkit,
+  handleAuthkitHeaders,
+  partitionAuthkitHeaders,
+} from "@workos-inc/authkit-nextjs";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { decodeJWT } from "./auth/jwt";
 import { DEFAULT_AUTH_REDIRECT, DEV_NEXT_PUBLIC_BASE_URL } from "./constants";
 import { buildCsp } from "./csp";
 import type { NextRequest } from "next/server";
@@ -10,6 +15,15 @@ const minioDomain = process.env.MINIO_DOMAIN;
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+
+  // Reads and refreshes the WorkOS session. Must run on every route that
+  // calls getServerSession(), which includes API routes. The upload routes
+  // are left out (see the matcher) and use getRequestSession() instead.
+  const { session, headers: authkitHeaders } = await authkit(request);
+  const { requestHeaders, responseHeaders } = partitionAuthkitHeaders(
+    request,
+    authkitHeaders,
+  );
 
   if (pathname === "/") {
     const headersList = await headers();
@@ -25,7 +39,10 @@ export async function proxy(request: NextRequest) {
       // embed.js's parameters from it)
       const url = request.nextUrl.clone();
       url.pathname = `/public/${host}`;
-      const response = NextResponse.rewrite(url);
+      const response = NextResponse.rewrite(url, {
+        request: { headers: requestHeaders },
+      });
+      applyResponseHeaders(response, responseHeaders);
       response.headers.set(
         "Content-Security-Policy",
         buildCsp({ frameAncestors: "*", isProd, minioDomain }),
@@ -33,19 +50,24 @@ export async function proxy(request: NextRequest) {
       return response;
     }
 
-    const jwt = await decodeJWT();
     // Redirect from / to dashboard (/maps at time of writing) if user is authenticated
-    if (typeof jwt?.decoded === "object" && jwt?.decoded && jwt.decoded.id) {
-      return NextResponse.redirect(new URL(DEFAULT_AUTH_REDIRECT, request.url));
+    if (session.user) {
+      return handleAuthkitHeaders(request, authkitHeaders, {
+        redirect: DEFAULT_AUTH_REDIRECT,
+      });
     }
   }
 
-  const response = NextResponse.next();
+  requestHeaders.set("x-pathname", pathname);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  applyResponseHeaders(response, responseHeaders);
   response.headers.set("x-pathname", pathname);
-  response.headers.set(
-    "Content-Security-Policy",
-    buildCsp({ frameAncestors: "'self'", isProd, minioDomain }),
-  );
+  if (!pathname.startsWith("/api/")) {
+    response.headers.set(
+      "Content-Security-Policy",
+      buildCsp({ frameAncestors: "'self'", isProd, minioDomain }),
+    );
+  }
   return response;
 }
 
@@ -53,12 +75,13 @@ export const config = {
   matcher: [
     /*
      * Match all request paths except:
-     * - api (API routes)
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico, logo.svg, etc.
      * - ingest (PostHog proxy)
+     * - api/upload and api/csv-upload: Next buffers a proxied request body
+     *   only up to 10MB, which would cut off large uploads
      */
-    "/((?!api|_next/static|_next/image|favicon\\.ico|logo\\..*|ingest).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|logo\\..*|ingest|api/upload|api/csv-upload).*)",
   ],
 };

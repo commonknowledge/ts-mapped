@@ -4,7 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import NextError from "next/error";
 import Link from "next/link";
 import { useEffect } from "react";
-import { logout } from "@/auth/logout";
+import { signOutAction } from "@/auth/actions";
 import { TRIAL_EXPIRED_MESSAGE } from "@/constants";
 import { Button } from "@/shadcn/ui/button";
 import { Card, CardContent, CardTitle } from "@/shadcn/ui/card";
@@ -37,9 +37,11 @@ function TrialExpired() {
               <Button asChild size="sm">
                 <a href="mailto:hello@commonknowledge.coop">Get in touch</a>
               </Button>
-              <Button variant="outline" size="sm" onClick={logout}>
-                Log out
-              </Button>
+              <form action={signOutAction}>
+                <Button variant="outline" size="sm" type="submit">
+                  Log out
+                </Button>
+              </form>
             </div>
           </CardContent>
         </Card>

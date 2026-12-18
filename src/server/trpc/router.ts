@@ -1,5 +1,4 @@
 import { areaRouter } from "./routers/area";
-import { authRouter } from "./routers/auth";
 import { dataRecordRouter } from "./routers/dataRecord";
 import { dataSourceRouter } from "./routers/dataSource";
 import { folderRouter } from "./routers/folder";
@@ -17,7 +16,6 @@ import { userRouter } from "./routers/user";
 import { router } from "./index";
 
 export const appRouter = router({
-  auth: authRouter,
   area: areaRouter,
   dataRecord: dataRecordRouter,
   dataSource: dataSourceRouter,

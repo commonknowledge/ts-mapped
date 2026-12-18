@@ -2,14 +2,19 @@ import { sql } from "kysely";
 import { OrganisationUserRole } from "@/models/OrganisationUser";
 import { db } from "@/server/services/database";
 import type { NewOrganisationUser } from "@/server/models/OrganisationUser";
+import type { Database } from "@/server/services/database";
+import type { Kysely } from "kysely";
 
 /**
  * Add a user to an organisation. Unless a role is given, the first member of
  * an organisation becomes its admin, and later members are regular members.
  * An existing membership is left unchanged.
  */
-export function upsertOrganisationUser(organisationUser: NewOrganisationUser) {
-  return db
+export function upsertOrganisationUser(
+  organisationUser: NewOrganisationUser,
+  executor: Kysely<Database> = db,
+) {
+  return executor
     .insertInto("organisationUser")
     .values((eb) => ({
       organisationId: organisationUser.organisationId,

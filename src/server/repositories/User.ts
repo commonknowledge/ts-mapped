@@ -1,23 +1,26 @@
-import { jwtVerify } from "jose";
 import { sql } from "kysely";
 import { db } from "@/server/services/database";
-import { hashPassword, verifyPassword } from "@/server/utils/auth";
 import type { OrganisationUserRole } from "@/models/OrganisationUser";
 import type { UserRole } from "@/models/User";
 import type { NewUser, UserUpdate } from "@/server/models/User";
 
+/**
+ * Creates a user, or links an existing user with the same email to a WorkOS
+ * user. The password, if any, lives in WorkOS.
+ */
 export async function upsertUser(
-  user: Omit<NewUser, "passwordHash"> & { password: string },
+  user: Pick<NewUser, "email" | "name" | "avatarUrl" | "workosUserId">,
 ) {
-  const passwordHash = await hashPassword(user.password);
-  const newUser = { ...user, passwordHash, password: undefined };
   return db
     .insertInto("user")
-    .values(newUser)
+    .values({ ...user, email: user.email.toLowerCase().trim() })
     .onConflict((oc) =>
-      oc.columns(["email"]).doUpdateSet({
-        passwordHash: newUser.passwordHash,
-      }),
+      oc.columns(["email"]).doUpdateSet((eb) => ({
+        workosUserId: eb.fn.coalesce(
+          "excluded.workosUserId",
+          "user.workosUserId",
+        ),
+      })),
     )
     .returningAll()
     .executeTakeFirstOrThrow();
@@ -25,25 +28,6 @@ export async function upsertUser(
 
 export async function deleteUser(id: string) {
   return db.deleteFrom("user").where("id", "=", id).executeTakeFirstOrThrow();
-}
-
-export async function findUserByEmailAndPassword({
-  email,
-  password,
-}: {
-  email: string;
-  password: string;
-}) {
-  const user = await db
-    .selectFrom("user")
-    .where("email", "=", email)
-    .selectAll()
-    .executeTakeFirst();
-  if (!user) {
-    return null;
-  }
-  const passwordValid = await verifyPassword(password, user.passwordHash);
-  return passwordValid ? user : null;
 }
 
 export async function findUserById(id: string) {
@@ -62,10 +46,37 @@ export async function findUserByEmail(email: string) {
     .executeTakeFirst();
 }
 
-export async function findUserByToken(token: string) {
-  const secret = new TextEncoder().encode(process.env.JWT_SECRET || "");
-  const { payload } = await jwtVerify<{ id: string }>(token, secret);
-  return findUserById(payload.id);
+export async function findUserByWorkosUserId(workosUserId: string) {
+  return db
+    .selectFrom("user")
+    .where("workosUserId", "=", workosUserId)
+    .selectAll()
+    .executeTakeFirst();
+}
+
+export async function setUserWorkosUserId({
+  id,
+  workosUserId,
+}: {
+  id: string;
+  workosUserId: string;
+}) {
+  return db
+    .updateTable("user")
+    .where("id", "=", id)
+    .set({ workosUserId })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+}
+
+/** Users not yet linked to WorkOS, for `migrateUsersToWorkOS`. */
+export async function listUsersWithoutWorkosUserId() {
+  return db
+    .selectFrom("user")
+    .where("workosUserId", "is", null)
+    .selectAll()
+    .orderBy("createdAt")
+    .execute();
 }
 
 export function listUsers() {
@@ -119,29 +130,18 @@ export async function updateUserRole(id: string, role: UserRole | null) {
     .executeTakeFirstOrThrow();
 }
 
+/**
+ * Updates a user's profile. Email and password are not updated here: WorkOS
+ * owns them.
+ */
 export async function updateUser(
   id: string,
-  {
-    newPassword,
-    ...data
-  }: Omit<UserUpdate, "id" | "passwordHash"> & { newPassword?: string },
+  data: Pick<UserUpdate, "name" | "avatarUrl">,
 ) {
-  const update: UserUpdate = {
-    name: data.name,
-    avatarUrl: data.avatarUrl,
-  };
-
-  if (newPassword) {
-    update.passwordHash = await hashPassword(newPassword);
-  }
-  if (data.email) {
-    update.email = data.email.toLowerCase().trim();
-  }
-
   return db
     .updateTable("user")
     .where("id", "=", id)
-    .set(update)
+    .set({ name: data.name, avatarUrl: data.avatarUrl })
     .returning(["id", "email", "name", "avatarUrl", "createdAt"])
     .executeTakeFirstOrThrow();
 }

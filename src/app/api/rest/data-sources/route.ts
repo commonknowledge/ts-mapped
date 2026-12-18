@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { findOrganisationsByUserId } from "@/server/repositories/Organisation";
-import { findUserByEmailAndPassword } from "@/server/repositories/User";
 import { db } from "@/server/services/database";
+import {
+  findUserByEmailAndPassword,
+  passwordCheckUnavailableResponse,
+} from "@/server/services/workosAuth";
 import type { NextRequest } from "next/server";
 
 /**
@@ -64,7 +67,12 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const user = await findUserByEmailAndPassword({ email, password });
+  let user;
+  try {
+    user = await findUserByEmailAndPassword({ email, password });
+  } catch (error) {
+    return passwordCheckUnavailableResponse(error);
+  }
   if (!user) {
     return new NextResponse(JSON.stringify({ error: "Invalid credentials" }), {
       status: 401,

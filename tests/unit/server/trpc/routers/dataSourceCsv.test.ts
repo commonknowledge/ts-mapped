@@ -26,7 +26,6 @@ const createMember = async () => {
   });
   const user = await upsertUser({
     email: `csv-router-${uuidv4()}@example.com`,
-    password: "test-password-123",
     name: "Test User",
     avatarUrl: null,
   });

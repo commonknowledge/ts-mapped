@@ -108,7 +108,9 @@ const errorLink: TRPCLink<AppRouter> = () => {
               const redirectTo = encodeURIComponent(
                 window.location.pathname + window.location.search,
               );
-              // Next lint complains about this, but it's actually better after logout to force a full page reload
+              // A full page load on purpose: the session has ended, so drop all
+              // client state, and /login goes on to the WorkOS sign in page
+              // eslint-disable-next-line @next/next/no-location-assign-relative-destination
               window.location.href = `/login?redirectTo=${redirectTo}`;
               return;
             }

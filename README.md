@@ -16,7 +16,10 @@
 1. Run `bin/setup.sh` and follow the instuctions.
 2. Run `bin/run.sh` to start Mapped!
 3. Open the dev server at https://localhost:3000
-4. Log in with username `hello@commonknowledge.coop` and password `1234`.
+4. Copy your local users into the WorkOS staging environment, once:
+   `npm run cmd -- migrateUsersToWorkOS`. Their passwords come with them.
+5. Log in. Sign in happens on the WorkOS hosted page, which sends you back to
+   `/auth/callback`.
 
 ### Troubleshooting: every page and API route returns 500 in dev
 
@@ -47,8 +50,22 @@ rm -rf .next/dev
 #### Create a user and an org
 
 ```bash
-npm run cmd -- upsertUser --email a@b.com --password 1234 --org "My Org"
+npm run cmd -- upsertUser --email a@b.com --password <password> --org "My Org"
 ```
+
+This creates the user in WorkOS too. If WorkOS already has a user with that
+email, they are linked and keep their WorkOS password.
+
+#### Copy existing users into WorkOS
+
+```bash
+npm run cmd -- migrateUsersToWorkOS --dry-run
+npm run cmd -- migrateUsersToWorkOS --email a@b.com  # one user, to test
+npm run cmd -- migrateUsersToWorkOS
+```
+
+Users not yet linked to WorkOS are created there with their existing password
+hash, so they keep their password. Safe to run again.
 
 ### Tests
 

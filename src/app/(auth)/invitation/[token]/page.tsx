@@ -1,13 +1,3 @@
-"use client";
-
-import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
-import { useParams } from "next/navigation";
-import { useState } from "react";
-import FormFieldWrapper from "@/components/forms/FormFieldWrapper";
-import { Link } from "@/components/Link";
-import { DEFAULT_AUTH_REDIRECT } from "@/constants";
-import { useTRPC } from "@/services/trpc/react";
 import { Button } from "@/shadcn/ui/button";
 import {
   Card,
@@ -16,78 +6,31 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shadcn/ui/card";
-import { Input } from "@/shadcn/ui/input";
-import type { SyntheticEvent } from "react";
 
-export default function InvitePage() {
-  const params = useParams<{ token: string }>();
-  const { token } = params;
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-
-  const trpc = useTRPC();
-  const { mutate: confirmInvite, isPending } = useMutation(
-    trpc.auth.confirmInvite.mutationOptions({
-      onSuccess: () => {
-        // eslint-disable-next-line react-hooks/immutability
-        window.location.href = DEFAULT_AUTH_REDIRECT;
-      },
-      onError: (error) => {
-        setError(error.message);
-      },
-    }),
-  );
-
-  const onSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!token) {
-      setError("Invalid token");
-      return;
-    }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters");
-      return;
-    }
-    confirmInvite({ password, token });
-  };
+// Landing page for the link in an invitation email. Accepting goes through
+// a route handler, which sends the person on to the WorkOS sign up page.
+export default async function InvitePage({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}) {
+  const { token } = await params;
+  const acceptUrl = `/auth/accept-invitation?token=${encodeURIComponent(token)}`;
 
   return (
     <Card className="w-[350px] border-none">
       <CardHeader>
-        <CardTitle className="text-2xl">One more thing...</CardTitle>
+        <CardTitle className="text-2xl">You&apos;re invited</CardTitle>
         <CardDescription>
-          Enter a password to confirm your invite and you&apos;ll be redirected
-          to your dashboard.
+          Create your Mapped account to accept your invitation. If you already
+          have an account, you can log in instead from the next page.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={onSubmit} className="flex flex-col gap-6">
-          <FormFieldWrapper id="password" label="Password">
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-            />
-          </FormFieldWrapper>
-
-          <Button disabled={isPending} size="sm">
-            Confirm invite
-          </Button>
-
-          {error && <span className="text-sm text-red-500">{error}</span>}
-
-          <Link
-            href="/login"
-            className="flex gap-2 items-center justify-center text-sm text-center"
-          >
-            <ArrowLeft size={16} />
-            Login
-          </Link>
-        </form>
+        <Button asChild size="sm" className="w-full">
+          {/* A plain link: the accept route must load as a full page */}
+          <a href={acceptUrl}>Accept invitation</a>
+        </Button>
       </CardContent>
     </Card>
   );
